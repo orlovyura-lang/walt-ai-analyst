@@ -1,28 +1,33 @@
 """Private read model built by the sole portfolio writer."""
 import base64
 import io
-import json
 import os
 import re
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from .http_diagnostics import RemoteError, request_json
 from .config import CONFIG
 from .live import net
 
 
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self,*args):
-        return None
-
-
 def exchange(path, payload=None):
-    origin=os.environ["WORKER_URL"].rstrip("/")
-    secret=os.environ["WORKER_SYNC_SECRET"]
-    if not re.fullmatch(r"https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev",origin) or len(secret)<32:
-        raise ValueError("Проверьте параметры Worker")
-    data=json.dumps(payload,ensure_ascii=False).encode() if payload is not None else None
-    req=Request(origin+path,data=data,headers={"Authorization":"Bearer "+secret,"Content-Type":"application/json"})
-    with build_opener(NoRedirect()).open(req,timeout=10) as response:
-        return json.load(response)
+    origin=os.environ.get("WORKER_URL","").strip().rstrip("/")
+    if not re.fullmatch(r"https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev",origin):
+        raise RemoteError("Worker · конфигурация · проверьте WORKER_URL")
+    headers={}
+    if path!="/health":
+        name="WEBHOOK_SECRET" if path=="/telegram" else "WORKER_SYNC_SECRET"
+        secret=os.environ.get(name,"")
+        if len(secret)<32 or not secret.isascii() or not secret.isprintable() or secret!=secret.strip():
+            raise RemoteError(f"Worker · {path} · {name} отсутствует или имеет неверный формат")
+        if path=="/telegram":
+            headers["X-Telegram-Bot-Api-Secret-Token"]=secret
+        else:
+            headers["Authorization"]="Bearer "+secret
+    return request_json("Cloudflare Worker",path,origin+path,payload,headers)
+
+
+def worker_health():
+    if exchange("/health").get("service")!="walt-panel-v2":
+        raise RemoteError("Worker · /health · обновите код Worker из этой версии проекта")
 
 
 def chart(events):

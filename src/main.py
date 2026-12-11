@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from .config import CONFIG
 from .profit import period, report
 from .panel import panel,exchange
+from .http_diagnostics import RemoteError
 from .market import overview
 from .news import headlines
 from .sentiment import sentiment
@@ -81,11 +82,18 @@ def main():
     if hook and worker and hook==worker+"/telegram":
         try:
             control=exchange("/control")
+            revision=control.get("revision")
+            if type(revision) is not int or revision<0 or (revision and control.get("command") not in ("pause","resume")):
+                raise RemoteError("Worker · /control · некорректный ответ")
             if control.get("revision",0)>state.get("worker_revision",0):
                 state["paused"]=control["command"]=="pause"
                 state["worker_revision"]=control["revision"]
                 control_changed=True
-        except Exception:
+        except RemoteError as exc:
+            print(f"::warning::{exc}")
+            sync_failed=True
+        except (ValueError, TypeError, KeyError):
+            print("::warning::Worker · /control · некорректный ответ")
             sync_failed=True
     commands=[]
     for update in updates:
@@ -144,9 +152,17 @@ def main():
         queue.pop(0)
         store.save()
     if worker:
-        exchange("/snapshot",panel(state,snap,now,reply))
+        try:
+            result=exchange("/snapshot",panel(state,snap,now,reply))
+            if result.get("saved") is not True:
+                raise RemoteError("Worker · /snapshot · запись D1 не подтверждена")
+            print("Cloudflare Worker · /snapshot · запись подтверждена")
+        except RemoteError as exc:
+            print(f"::warning::{exc}")
+        except Exception:
+            print("::warning::Worker · публикация панели · не удалось подготовить или передать снимок")
     if sync_failed:
-        raise RuntimeError("Не удалось прочитать команды Worker")
+        print("::warning::Worker · команды недоступны; новые виртуальные входы пропущены")
 
 
 if __name__=="__main__":

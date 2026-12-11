@@ -5,7 +5,7 @@ on:
       mode:
         description: Режим команд
         type: choice
-        options: [polling, webhook]
+        options: [diagnostics, polling, webhook]
         required: true
 permissions:
   contents: read

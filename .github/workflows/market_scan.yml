@@ -28,6 +28,7 @@ jobs:
             git worktree add --orphan -b paper-state state
           fi
       - name: PNG support
+        continue-on-error: true
         if: vars.WORKER_URL != ''
         run: /usr/bin/python3 -c 'from PIL import Image' || (sudo apt-get update -qq && sudo apt-get install -y python3-pil)
       - name: Analyse and deliver
