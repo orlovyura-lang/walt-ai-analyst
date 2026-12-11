@@ -90,6 +90,8 @@ def view(cmd, root):
         return (
             f"Закрытия по стопу: {exits.get('stop', 0)}, по цели: {exits.get('target', 0)}, "
             f"по времени: {exits.get('timeout', 0)}. Отменено окон: {r.get('invalidated', 0)}. "
+            f"Движение против направления: {r.get('attribution', {}).get('wrong_direction', 0)}, "
+            f"движение не покрыло расходы: {r.get('attribution', {}).get('costs_exceeded_move', 0)}. "
             f"Состояние источника: {r.get('error', 'ошибок не зарегистрировано')}."
         )
     if cmd == "regime":

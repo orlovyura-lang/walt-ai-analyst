@@ -201,3 +201,34 @@ class AdaptiveTests(unittest.TestCase):
         self.assertEqual(root["events"], [{"id": "keep"}])
         self.assertIn("100", root["research_v4"]["pending"])
         self.assertEqual(root["research_v4"]["last_status"], "NO SIGNAL")
+
+    def test_main_fill_uses_its_own_risk_budget(self):
+        from src.signal_engine import settle
+
+        ticket = dict(
+            main="trend",
+            sides={"trend": 1},
+            features={"atr": 1.0, "quote": 1e6},
+            regime="up",
+            version="v",
+            formed=1,
+            news={},
+            capital=25.0,
+            opening=25.0,
+            limits=dict(risk=0.003, aggregate_risk=0.005, remaining=0.075),
+        )
+        state = {"pending": {"3600": ticket}, "books": {"trend": empty_book()}}
+        root = {"events": [{"id": "legacy"}]}
+        settle(
+            root,
+            state,
+            3600,
+            [100, 102, 98, 100, 1000],
+            0.0,
+            datetime.now(timezone.utc),
+        )
+        shadow = root["_experiment_log"][0]
+        self.assertEqual(shadow["assessment"], "wrong_direction")
+        self.assertEqual(root["events"][0]["id"], "legacy")
+        self.assertLess(root["events"][1]["qty"], shadow["qty"])
+        self.assertLessEqual(-root["events"][1]["pnl"], 0.075)

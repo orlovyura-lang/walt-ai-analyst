@@ -121,7 +121,21 @@ def settle(root, r, t, bar, rate, now):
         stats[0] += 1
         stats[1] += pnl
         stats[2] += pnl > 0
+        gross = event["qty"] * side * (event["exit"] - event["entry"])
+        assessment = (
+            "wrong_direction"
+            if gross < 0
+            else "costs_exceeded_move"
+            if pnl <= 0
+            else "funding_only"
+            if gross == 0
+            else "positive_net_move"
+        )
+        attribution_counts = r.setdefault("attribution", {})
+        attribution_counts[assessment] = attribution_counts.get(assessment, 0) + 1
         record = dict(
+            gross=gross,
+            assessment=assessment,
             **event,
             symbol="BTCUSDT",
             source=SOURCE,
@@ -192,6 +206,15 @@ def tick(root, rows, rates, now, allow_main):
         if start not in by_time or not before or start - max(before) > 8 * STEP:
             r["last_status"] = "INVALIDATED"
             r["invalidated"] = r.get("invalidated", 0) + 1
+            root.setdefault("_experiment_log", []).append(
+                dict(
+                    status="INVALIDATED",
+                    time=int(now.timestamp()),
+                    planned_start=start,
+                    reason="missing_candle_or_funding",
+                    ticket=pending[key],
+                )
+            )
             del pending[key]
             continue
         rate = sum(v for ts, v in rates.items() if start <= ts < start + STEP)
