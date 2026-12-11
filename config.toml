@@ -19,3 +19,6 @@ derivatives = 5
 [paper]
 strategy = "off"
 max_spread = 0.001
+
+[research]
+auto_select = true

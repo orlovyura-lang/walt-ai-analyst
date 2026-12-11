@@ -1,0 +1,65 @@
+{
+  "descriptive": {
+    "rise": {
+      "first": "2021-01-22",
+      "last": "2021-02-20",
+      "price_return": 0.8110450362857349,
+      "realized_daily_vol": 0.05091362320390027,
+      "quote_turnover_proxy": 369069384061.9738
+    },
+    "fall": {
+      "first": "2021-05-09",
+      "last": "2021-06-07",
+      "price_return": -0.43062900881710664,
+      "realized_daily_vol": 0.057925860136684014,
+      "quote_turnover_proxy": 740312077448.2086
+    },
+    "range": {
+      "first": "2022-05-12",
+      "last": "2022-06-10",
+      "price_return": -6.87807578958477e-06,
+      "realized_daily_vol": 0.0332848393324619,
+      "quote_turnover_proxy": 376153284104.1668
+    },
+    "volatile": {
+      "first": "2021-05-11",
+      "last": "2021-06-09",
+      "price_return": -0.3311465075432156,
+      "realized_daily_vol": 0.0628499777934605,
+      "quote_turnover_proxy": 774959322351.0192
+    },
+    "quiet": {
+      "first": "2023-07-15",
+      "last": "2023-08-13",
+      "price_return": -0.03301059970356479,
+      "realized_daily_vol": 0.008759585230599908,
+      "quote_turnover_proxy": 219130955370.2278
+    },
+    "low_turnover_proxy": {
+      "first": "2022-12-10",
+      "last": "2023-01-08",
+      "price_return": 0.00015769185842784417,
+      "realized_daily_vol": 0.013703696026092081,
+      "quote_turnover_proxy": 139223372821.44922
+    },
+    "crash": {
+      "date": "2022-06-13",
+      "price_return": -0.1540841793809078
+    },
+    "post_crash": {
+      "start": "2022-06-13",
+      "end": "2022-07-13",
+      "price_return": -0.10018912845159433
+    }
+  },
+  "train_band": [
+    [
+      0.0022307620942018137,
+      0.2320206457100042
+    ],
+    [
+      0.03839878258425985,
+      5.376999970636099
+    ]
+  ]
+}

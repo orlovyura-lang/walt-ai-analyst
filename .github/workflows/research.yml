@@ -1,0 +1,42 @@
+name: Research checkpoint
+on:
+  workflow_dispatch:
+    inputs:
+      symbol:
+        description: Публичный контракт для воспроизведения
+        type: choice
+        options: [BTC, ETH, SOL, TON, BNB, XRP, DOGE, ADA, AVAX, LINK, LTC, FTT]
+      minutes:
+        description: Длительность бара в минутах
+        type: choice
+        options: ['60', '5', '15', '30', '240', '1440']
+permissions:
+  contents: read
+concurrency:
+  group: research-checkpoint
+  cancel-in-progress: false
+jobs:
+  public-history:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: |
+          python3 -m venv /tmp/walt-env && /tmp/walt-env/bin/pip install --only-binary=:all: -r research/requirements.txt
+      - env:
+          SYMBOL: ${{ inputs.symbol }}
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          /tmp/walt-env/bin/python -m research.data /tmp/walt-public --symbols "$SYMBOL"
+          /tmp/walt-env/bin/python -m research.run /tmp/walt-public public-checkpoint --symbols "$SYMBOL" --minutes "$MINUTES"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-market-research
+          path: public-checkpoint/*.json
+          retention-days: 7

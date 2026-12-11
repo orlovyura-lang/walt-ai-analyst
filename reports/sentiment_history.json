@@ -1,0 +1,110 @@
+{
+  "source": "https://api.alternative.me/fng/?limit=0&format=json",
+  "attribution": "Alternative.me Crypto Fear & Greed Index",
+  "delay": "one UTC day",
+  "years": {
+    "2021": {
+      "extreme_fear": {
+        "days": 64,
+        "mean_next_return": 0.005636042790114626
+      },
+      "fear": {
+        "days": 71,
+        "mean_next_return": -0.006036824502062802
+      },
+      "neutral": {
+        "days": 34,
+        "mean_next_return": 0.006608439202082326
+      },
+      "greed": {
+        "days": 102,
+        "mean_next_return": 0.0023368478999240038
+      },
+      "extreme_greed": {
+        "days": 94,
+        "mean_next_return": 0.0042719063262504735
+      }
+    },
+    "2022": {
+      "extreme_fear": {
+        "days": 193,
+        "mean_next_return": -0.0017526773920701864
+      },
+      "fear": {
+        "days": 145,
+        "mean_next_return": -0.0020876835056052047
+      },
+      "neutral": {
+        "days": 25,
+        "mean_next_return": -0.007116297748669944
+      },
+      "greed": {
+        "days": 2,
+        "mean_next_return": -0.0007036477708884381
+      }
+    },
+    "2023": {
+      "fear": {
+        "days": 49,
+        "mean_next_return": 0.010580159992039782
+      },
+      "neutral": {
+        "days": 160,
+        "mean_next_return": 0.002236704108207755
+      },
+      "greed": {
+        "days": 155,
+        "mean_next_return": 0.001078387673053635
+      },
+      "extreme_greed": {
+        "days": 1,
+        "mean_next_return": -0.006962072696833244
+      }
+    },
+    "2024": {
+      "extreme_fear": {
+        "days": 4,
+        "mean_next_return": -0.0032029673638089007
+      },
+      "fear": {
+        "days": 55,
+        "mean_next_return": 0.0076756890800142
+      },
+      "neutral": {
+        "days": 49,
+        "mean_next_return": -0.002285641436435796
+      },
+      "greed": {
+        "days": 155,
+        "mean_next_return": 0.0024474204454428858
+      },
+      "extreme_greed": {
+        "days": 102,
+        "mean_next_return": 0.0023899373275900323
+      }
+    },
+    "2025": {
+      "extreme_fear": {
+        "days": 58,
+        "mean_next_return": 0.004474188776166294
+      },
+      "fear": {
+        "days": 84,
+        "mean_next_return": -0.004063230903844737
+      },
+      "neutral": {
+        "days": 73,
+        "mean_next_return": 0.0002964123814617192
+      },
+      "greed": {
+        "days": 133,
+        "mean_next_return": 0.000997195057737893
+      },
+      "extreme_greed": {
+        "days": 17,
+        "mean_next_return": -0.0030209958339899915
+      }
+    }
+  },
+  "scope": "descriptive; not an audited publication-vintage archive"
+}

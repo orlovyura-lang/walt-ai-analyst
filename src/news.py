@@ -11,7 +11,9 @@ FEEDS = {"ФРС":"https://www.federalreserve.gov/feeds/press_all.xml",
          "BLS":"https://www.bls.gov/feed/bls_latest.rss",
          "ЕЦБ":"https://www.ecb.europa.eu/rss/press.html",
          "CoinDesk":"https://www.coindesk.com/arc/outboundfeeds/rss/"}
-TOPICS = {"Инцидент безопасности":(" exploit"," hack"," breach"," stolen"),
+TOPICS = {"Банкротство":(" bankrupt"," insolvency"," chapter 11"),
+          "Обновление сети":(" hard fork"," mainnet"," network upgrade"),
+          "Институциональные события":(" etf"," etp"," institutional"),"Инцидент безопасности":(" exploit"," hack"," breach"," stolen"),
           "Листинг":(" listing"," delist"," lists "),
           "Регулирование":(" regulation"," legislation"," law "," lawsuit"," sec "),
           "Инфляция":(" inflation"," cpi"," consumer price"," producer price"),
@@ -30,6 +32,9 @@ def classify(title,source):
 
 
 EXPLANATIONS = {
+    "Банкротство":"Возможны перебои ликвидности и контрагентский риск.",
+    "Обновление сети":"Изменяются технические условия работы сети.",
+    "Институциональные события":"Может измениться доступ инвесторов к активу.",
     "Инцидент безопасности":"Событие может снизить доверие к затронутому проекту.",
     "Листинг":"Может измениться доступность торгов и ликвидность актива.",
     "Регулирование":"Возможны изменения правил доступа к рынку.",
@@ -83,18 +88,24 @@ def headlines(cache=None):
                     found.setdefault(title.casefold(),(date,source,title,topic,tone,link))
             except (TypeError,ValueError):
                 continue
+    observations=[]
     lines=[]
     links=set()
     for date,source,title,topic,tone,link in sorted(found.values(),reverse=True):
         if link and link in links:
             continue
         links.add(link)
-        assets=[ticker for ticker,pattern in (("BTC","bitcoin|btc"),("ETH","ethereum|eth"),("TON","toncoin|ton"),("SOL","solana|sol"))
+        assets=[ticker for ticker,pattern in (("BTC","bitcoin|btc"),("ETH","ethereum|eth"),("TON","toncoin|ton"),("SOL","solana|sol"),("BNB","bnb"),("XRP","xrp|ripple"),("DOGE","doge|dogecoin"),("ADA","ada|cardano"),("AVAX","avax|avalanche"),("LINK","link|chainlink"),("LTC","ltc|litecoin"))
                 if re.search(r"\b(?:"+pattern+r")\b",title,re.I)]
+        observations.append(dict(published=int(date.timestamp()),observed=int(now.timestamp()),event_time=None,
+            source=source,assets=assets,category=topic,link=link,tone=tone,
+            source_type="официальная публикация" if source!="CoinDesk" else "СМИ",uncertainty="оценка по заголовку"))
         display=translate(title,cache,now.date().isoformat()) if cache is not None else title
         mood="нейтральный" if tone=="неопределённый" else tone
         lines.append(f"{date:%d.%m} · {source} · {topic} ({mood}, оценка по заголовку) · {display}. "
                      +EXPLANATIONS[topic]+" Активы: "+(", ".join(assets) or "не указаны")+". "+link)
         if len(lines)>=8:
             break
+    if cache is not None:
+        cache["news_observations"]=observations
     return "\n".join(lines) or "Свежие публикации недоступны"

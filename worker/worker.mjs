@@ -3,7 +3,8 @@ const mainMenu = [
   [["💰 Баланс","balance"],["💵 Профит","daily"]],
   [["📰 Новости","news"],["🌐 Настроение","sentiment"]],
   [["📂 Сделки","history"],["📉 Графики","charts"]],
-  [["⚙️ Настройки","settings"],["🔄 Обновить","refresh"]]
+  [["⚙️ Настройки","settings"],["🔄 Обновить","refresh"]],
+  [["Исследование","learning"],["Активные сигналы","active"]]
 ];
 const aliases = {start:"home",help:"home",scan:"market",profit:"daily",status:"settings"};
 const ok = () => new Response("OK", {headers:{"Cache-Control":"no-store"}});
@@ -106,6 +107,10 @@ export function keyboard(view,symbols) {
   if (["balance","daily","weekly","monthly","stats"].includes(view))
     extra=[[["День","daily"],["Неделя","weekly"],["Месяц","monthly"],["Всё время","stats"]]];
   if (["positions","history"].includes(view)) extra=[[["Открытые","positions"],["Закрытые","history"]]];
+  if (["learning","strategies","research","errors","ranking","backtest","performance","regime","best","active"].includes(view))
+    extra=[[["Стратегии","strategies"],["Champion","best"],["Рейтинг","ranking"]],
+           [["Режим","regime"],["Тесты","backtest"],["Результаты","performance"]],
+           [["Ошибки","errors"],["Материалы","research"]]];
   if (view==="settings") extra=[[["Пауза","pause"],["Возобновить","resume"]]];
   return {inline_keyboard:[...extra,...mainMenu].map(row=>row.map(([text,key])=>({
     text, callback_data:key==="refresh"?"r:"+view:key
@@ -195,6 +200,8 @@ async function handler(request,env) {
       cmd="settings";
     }
     const stale=Date.now()-Date.parse(data.updated)>30*60000?" · данные устарели":"";
+    if (["signals","active"].includes(cmd) && (stale || Date.now() >= (Math.floor(Date.parse(data.updated)/3600000)+1)*3600000))
+      text="NO SIGNAL · срок актуальности сигналов этого снимка истёк.";
     const payload={chat_id:env.TELEGRAM_CHAT_ID,text:("PAPER TRADING · обновлено "+data.updated+stale+"\n"+text).slice(0,4000),
       link_preview_options:{is_disabled:true},reply_markup:keyboard(cmd,data.symbols)};
     if (callback?.message) await telegram(env,"editMessageText",{...payload,message_id:msg.message_id});
