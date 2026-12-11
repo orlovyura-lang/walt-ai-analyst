@@ -66,3 +66,16 @@ class PanelTests(unittest.TestCase):
             self.assertNotIn("SECRET",str(result.exception))
             req=factory.return_value.open.call_args.args[0]
             self.assertEqual(req.get_header("User-agent"),"WaltAIAnalyst/1.0")
+
+    def test_worker_probe_log_allowlist(self):
+        from io import StringIO
+        from contextlib import redirect_stdout
+        from src.http_diagnostics import print_probes
+        out=StringIO()
+        with redirect_stdout(out):
+            print_probes({"probes":[{"verb":"POST","attempt":1,"reason":"tg_credentials",
+                                    "status":401,"code":401,"description":"PRIVATE"},
+                                   {"verb":"PRIVATE","attempt":2,"reason":"tg_timeout"}]})
+        self.assertIn("getMe POST",out.getvalue())
+        self.assertIn("error_code 401",out.getvalue())
+        self.assertNotIn("PRIVATE",out.getvalue())

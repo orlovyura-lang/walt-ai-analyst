@@ -25,7 +25,7 @@ test("repeated callback edits a single message",async()=>{
   const old=globalThis.fetch;
   globalThis.fetch=async url=>{methods.push(url.split("/").pop());return Response.json({ok:true,result:{}});};
   try {
-    const env={TELEGRAM_CHAT_ID:owner,WEBHOOK_SECRET:"test",DB:{prepare:()=>({
+    const env={TELEGRAM_BOT_TOKEN:"1:test",TELEGRAM_CHAT_ID:owner,WEBHOOK_SECRET:"test",DB:{prepare:()=>({
       first:async()=>({body:JSON.stringify({views:{market:"пример"},symbols:["BTC"],updated:new Date().toISOString()})}),
       bind:()=>({run:async()=>{const changes=claimed?0:1;claimed=true;return {meta:{changes}};}})
     })}};
@@ -64,4 +64,71 @@ test("snapshot requires readback from D1",async()=>{
   assert.deepEqual(await (await send()).json(),{reason:"snapshot_verify"});
   env.DB.batch=async()=>[{}, {}, {results:[{updated:data.updated}]}];
   assert.deepEqual(await (await send()).json(),{saved:true});
+});
+
+async function readyWith(respond,token="1:mock"){
+  const old=globalThis.fetch;
+  const calls=[];
+  globalThis.fetch=async (_url,init)=>{
+    calls.push(init.method);
+    assert.equal(init.redirect,"manual");
+    if (init.method==="GET") assert.equal(init.body,undefined);
+    return respond(init,calls.length);
+  };
+  const env={TELEGRAM_BOT_TOKEN:token,WORKER_SYNC_SECRET:"sync",WEBHOOK_SECRET:"hook",TELEGRAM_CHAT_ID:"owner",
+    DB:{prepare:()=>({first:async()=>({updated:new Date().toISOString()})})}};
+  try {
+    const reply=await worker.fetch(new Request("https://example.test/ready",{method:"POST",
+      headers:{Authorization:"Bearer sync"},body:JSON.stringify({secret:"hook",owner:"owner",bot:12})}),env);
+    return {body:await reply.json(),status:reply.status,calls};
+  } finally {globalThis.fetch=old;}
+}
+const botResponse=()=>Response.json({ok:true,result:{is_bot:true,id:12}});
+test("both getMe methods verify the expected bot after whitespace normalization",async()=>{
+  const {body,calls}=await readyWith(botResponse," 1:mock\n");
+  assert.deepEqual(calls,["GET","POST"]);
+  assert.equal(body.ready,true);
+  assert.deepEqual(body.probes.map(p=>p.reason),["verified","verified"]);
+});
+test("missing and malformed credentials stop before fetch",async()=>{
+  for (const [token,reason] of [["","token_missing"],["bot1:mock","token_format"],["1:mock/unsafe","token_format"]]) {
+    const r=await readyWith(botResponse,token);
+    assert.equal(r.calls.length,0);
+    assert.equal(r.body.reason,reason);
+  }
+});
+test("getMe classifies permanent failures and redacts external detail",async()=>{
+  const cases=[
+    [()=>Response.json({ok:false,error_code:401,description:"sensitive"},{status:401}),"tg_credentials",401],
+    [()=>Response.json({ok:false,error_code:403},{status:403}),"tg_api",403],
+    [()=>Response.json({ok:false,error_code:429},{status:429}),"tg_rate_limit",429],
+    [()=>new Response("Cloudflare access denied sensitive",{status:403}),"tg_cf_block",403],
+    [()=>new Response("sensitive",{status:403}),"tg_non_json",403],
+    [()=>Response.redirect("https://example.test/sensitive"),"tg_redirect",302],
+    [()=>Response.json({ok:true,result:{id:12}}),"tg_protocol",200],
+    [()=>Response.json({ok:true,result:{is_bot:true,id:99}}),"bot_mismatch",200]
+  ];
+  for (const [respond,reason,status] of cases){
+    const r=await readyWith(respond);
+    assert.equal(r.body.reason,reason);
+    assert.equal(r.body.probes[0].status,status);
+    assert.equal(r.calls.length,1);
+    assert.equal(JSON.stringify(r.body).includes("sensitive"),false);
+  }
+});
+test("transient getMe retries are bounded and a POST failure blocks registration",async()=>{
+  const recovered=await readyWith((_init,n)=>n===1?Promise.reject(new Error("sensitive")):botResponse());
+  assert.deepEqual(recovered.calls,["GET","GET","POST"]);
+  assert.equal(recovered.body.ready,true);
+  const failed=await readyWith(init=>init.method==="POST"?new Response("",{status:503}):botResponse());
+  assert.deepEqual(failed.calls,["GET","POST","POST"]);
+  assert.equal(failed.body.reason,"tg_unavailable");
+  assert.equal(failed.body.ready,undefined);
+});
+test("aborts stalled response and retries only the read-only probe",async()=>{
+  const result=await readyWith((init,n)=>n===1?new Promise((_,reject)=>{
+    init.signal.addEventListener("abort",()=>reject(new Error("sensitive")));
+  }):botResponse());
+  assert.equal(result.body.probes[0].reason,"tg_timeout");
+  assert.equal(result.body.ready,true);
 });

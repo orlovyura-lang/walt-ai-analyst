@@ -11,16 +11,90 @@ const json = value => Response.json(value,{headers:{"Cache-Control":"no-store"}}
 const failure = (status,reason) => Response.json({reason},{status,headers:{"Cache-Control":"no-store"}});
 const denied = () => failure(403,"sync_denied");
 
-async function telegram(env, method, data) {
-  const form = data instanceof FormData;
-  const r = await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/"+method,{
-    method:"POST",redirect:"error",headers:form?{}:{"Content-Type":"application/json"},
-    body:form?data:JSON.stringify(data)
-  });
-  const result = await r.json();
-  if (method==="editMessageText" && result.description?.startsWith("Bad Request: message is not modified")) return;
-  if (!r.ok || !result.ok) throw new Error("Telegram");
-  return result.result;
+class TelegramError extends Error {
+  constructor(reason, status=null, code=null) {
+    super(reason);
+    this.reason=reason;
+    this.status=status;
+    this.code=Number.isInteger(code) && code>=100 && code<=599 ? code : null;
+  }
+}
+
+function botToken(env) {
+  const raw=env.TELEGRAM_BOT_TOKEN;
+  if (typeof raw!=="string" || !raw.trim()) throw new TelegramError("token_missing");
+  // A pasted trailing newline is common. Validate before constructing the URL.
+  const token=raw.trim();
+  if (!/^[1-9][0-9]*:[A-Za-z0-9_-]+$/.test(token)) throw new TelegramError("token_format");
+  return token;
+}
+
+async function telegram(env, method, data, verb="POST") {
+  const token=botToken(env);
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),method==="getMe"?4000:10000);
+  let status=null;
+  try {
+    const headers={"Accept":"application/json","User-Agent":"WaltAIAnalyst/1.0"};
+    const init={method:verb,redirect:"manual",headers,signal:controller.signal};
+    if (verb==="POST") {
+      if (data instanceof FormData) init.body=data;
+      else {
+        headers["Content-Type"]="application/json";
+        init.body=JSON.stringify(data);
+      }
+    }
+    const response=await fetch("https://api.telegram.org/bot"+token+"/"+method,init);
+    status=response.status;
+    if (status>=300 && status<400) throw new TelegramError("tg_redirect",status);
+    const raw=await response.text();
+    let result;
+    try {result=JSON.parse(raw);} catch {
+      const cfBlock=response.headers.get("cf-mitigated")==="challenge" ||
+        (status===403 && /cloudflare/i.test(raw) && /access denied|error (?:1010|1020)|you have been blocked/i.test(raw));
+      throw new TelegramError(cfBlock?"tg_cf_block":status>=500?"tg_unavailable":"tg_non_json",status);
+    }
+    if (!result || typeof result.ok!=="boolean") throw new TelegramError("tg_protocol",status);
+    if (!response.ok || !result.ok) {
+      if (method==="editMessageText" && status===400 && result.description?.startsWith("Bad Request: message is not modified")) return;
+      const code=result.error_code;
+      const reason=code===401 || (method==="getMe" && code===404) ? "tg_credentials" :
+        code===429 || status===429 ? "tg_rate_limit" : status>=500 ? "tg_unavailable" : "tg_api";
+      throw new TelegramError(reason,status,code);
+    }
+    if (method==="getMe" && (result.result?.is_bot!==true || !Number.isSafeInteger(result.result.id) || result.result.id<=0))
+      throw new TelegramError("tg_protocol",status);
+    return method==="getMe" ? {bot:result.result,status} : result.result;
+  } catch (error) {
+    if (error instanceof TelegramError) throw error;
+    throw new TelegramError(controller.signal.aborted?"tg_timeout":"tg_network",status);
+  } finally {clearTimeout(timer);}
+}
+
+async function verifyBot(env, expected) {
+  // Both probes are read-only. Never replay a sendMessage or a sendPhoto.
+  const probes=[];
+  for (const verb of ["GET","POST"]) {
+    for (let attempt=1;attempt<=2;attempt++) {
+      try {
+        const {bot,status}=await telegram(env,"getMe",{},verb);
+        if (bot.id!==expected) throw new TelegramError("bot_mismatch",status);
+        probes.push({verb,attempt,reason:"verified",status});
+        break;
+      } catch (error) {
+        if (!(error instanceof TelegramError)) throw error;
+        probes.push({verb,attempt,reason:error.reason,status:error.status,code:error.code});
+        if (attempt===1 && ["tg_timeout","tg_network","tg_unavailable"].includes(error.reason)) {
+          await new Promise(resolve=>setTimeout(resolve,200));
+          continue;
+        }
+        // Diagnostic data is only returned after authorization on /ready.
+        return Response.json({reason:error.reason,probes},{status:error.reason==="bot_mismatch"?409:502,
+          headers:{"Cache-Control":"no-store"}});
+      }
+    }
+  }
+  return json({ready:true,probes});
 }
 
 export function keyboard(view,symbols) {
@@ -89,10 +163,7 @@ async function handler(request,env) {
       if (!panel) return failure(409,"snapshot_missing");
       const age=Date.now()-Date.parse(panel.updated);
       if (!Number.isFinite(age) || age < -60000 || age>=3600000) return failure(409,"snapshot_stale");
-      let bot;
-      try {bot=await telegram(env,"getMe",{});} catch {return failure(502,"bot_auth");}
-      if (bot.id!==data.bot) return failure(409,"bot_mismatch");
-      return json({ready:true});
+      return verifyBot(env,data.bot);
     }
     return new Response(null,{status:404});
   }
