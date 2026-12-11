@@ -15,12 +15,4 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          /usr/bin/python3 - <<'PY'
-          import os
-          from src.telegram_bot import api
-          try:
-              api(os.environ["TELEGRAM_BOT_TOKEN"], "sendMessage", dict(chat_id=int(os.environ["TELEGRAM_CHAT_ID"]),text="Walt AI Analyst · тест доставки учебного бота."))
-          except Exception:
-              raise SystemExit("Ошибка доставки") from None
-          PY
+        run: /usr/bin/python3 -m src.telegram_diagnostic
