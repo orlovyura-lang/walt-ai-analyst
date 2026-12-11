@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "lightweight-charts": "5.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

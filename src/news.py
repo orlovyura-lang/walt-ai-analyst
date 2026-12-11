@@ -11,7 +11,9 @@ FEEDS = {"ФРС":"https://www.federalreserve.gov/feeds/press_all.xml",
          "BLS":"https://www.bls.gov/feed/bls_latest.rss",
          "ЕЦБ":"https://www.ecb.europa.eu/rss/press.html",
          "CoinDesk":"https://www.coindesk.com/arc/outboundfeeds/rss/"}
-TOPICS = {"Банкротство":(" bankrupt"," insolvency"," chapter 11"),
+TOPICS = {"Золото":(" gold "," bullion"," precious metal"),
+          "Геополитика":(" sanctions"," geopolitical"," ceasefire"," conflict"," invasion"),
+          "Банкротство":(" bankrupt"," insolvency"," chapter 11"),
           "Обновление сети":(" hard fork"," mainnet"," network upgrade"),
           "Институциональные события":(" etf"," etp"," institutional"),"Инцидент безопасности":(" exploit"," hack"," breach"," stolen"),
           "Листинг":(" listing"," delist"," lists "),
@@ -32,6 +34,8 @@ def classify(title,source):
 
 
 EXPLANATIONS = {
+    "Золото":"Сообщение касается рынка драгоценных металлов.",
+    "Геополитика":"Возможна переоценка риска. Направление реакции пока неизвестно.",
     "Банкротство":"Возможны перебои ликвидности и контрагентский риск.",
     "Обновление сети":"Изменяются технические условия работы сети.",
     "Институциональные события":"Может измениться доступ инвесторов к активу.",
@@ -95,12 +99,14 @@ def headlines(cache=None):
         if link and link in links:
             continue
         links.add(link)
-        assets=[ticker for ticker,pattern in (("BTC","bitcoin|btc"),("ETH","ethereum|eth"),("TON","toncoin|ton"),("SOL","solana|sol"),("BNB","bnb"),("XRP","xrp|ripple"),("DOGE","doge|dogecoin"),("ADA","ada|cardano"),("AVAX","avax|avalanche"),("LINK","link|chainlink"),("LTC","ltc|litecoin"))
+        assets=[ticker for ticker,pattern in (("XAU","gold|bullion|xau"),("BTC","bitcoin|btc"),("ETH","ethereum|eth"),("TON","toncoin|ton"),("SOL","solana|sol"),("BNB","bnb"),("XRP","xrp|ripple"),("DOGE","doge|dogecoin"),("ADA","ada|cardano"),("AVAX","avax|avalanche"),("LINK","link|chainlink"),("LTC","ltc|litecoin"))
                 if re.search(r"\b(?:"+pattern+r")\b",title,re.I)]
         observations.append(dict(published=int(date.timestamp()),observed=int(now.timestamp()),event_time=None,
             source=source,assets=assets,category=topic,link=link,tone=tone,
             source_type="официальная публикация" if source!="CoinDesk" else "СМИ",uncertainty="оценка по заголовку"))
         display=translate(title,cache,now.date().isoformat()) if cache is not None else title
+        observations[-1].update(original=title,title=display,summary=EXPLANATIONS[topic],
+            importance="повышенная" if topic in ("Инфляция","Ставки","Геополитика","Инцидент безопасности","Банкротство","Регулирование") else "обычная")
         mood="нейтральный" if tone=="неопределённый" else tone
         lines.append(f"{date:%d.%m} · {source} · {topic} ({mood}, оценка по заголовку) · {display}. "
                      +EXPLANATIONS[topic]+" Активы: "+(", ".join(assets) or "не указаны")+". "+link)

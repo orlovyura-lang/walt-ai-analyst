@@ -69,6 +69,17 @@ def reply(cmd,state,snapshot,date=None):
     return "Выберите действие. Команды проверяются при запусках Actions, обычно каждые 15 минут. /status — состояние системы."
 
 
+TERMINAL_BUTTON = "Открыть аналитический терминал"
+
+
+def command_markup(message, hook, worker, keyboard):
+    if hook:
+        return {}
+    if message==TERMINAL_BUTTON and worker and os.environ.get("MINI_APP_ENABLED")=="1":
+        return {"reply_markup":{"inline_keyboard":[[{"text":TERMINAL_BUTTON,"web_app":{"url":worker+"/app/"}}]]}}
+    return {"reply_markup":{"keyboard":keyboard,"resize_keyboard":True}}
+
+
 def main():
     token = os.environ["TELEGRAM_BOT_TOKEN"]
     chat = int(os.environ["TELEGRAM_CHAT_ID"])
@@ -108,17 +119,49 @@ def main():
         if owner(msg,chat) and 0<=time.time()-msg.get("date",0)<86400:
             value = msg.get("text","")
             cmd=MENU.get(value,value.removeprefix("/"))
-            if cmd in ("pause","resume"):
+            if cmd in (TERMINAL_BUTTON,"terminal") and worker and os.environ.get("MINI_APP_ENABLED")=="1":
+                messages.append(TERMINAL_BUTTON)
+            elif cmd in ("pause","resume"):
                 messages.append(reply(cmd,state,snap))
             else:
                 commands.append(cmd)
     now = datetime.now(ZoneInfo(CONFIG["timezone"]))
+    manual_summary={}
+    terminal_enabled=os.environ.get("WALT_TERMINAL")=="1"
+    if terminal_enabled:
+        from .terminal import refresh
+        try:
+            refresh(state,now)
+        except Exception:
+            print("::warning::Терминал · дополнительные источники недоступны")
+        if worker and os.environ.get("MINI_APP_ENABLED")=="1":
+            try:
+                localday=now.date() if (now.hour,now.minute)==(23,59) else now.date()-timedelta(days=1)
+                need=state.get("День")!=localday.isoformat()
+                policy=exchange("/terminal-report",{"day":localday.isoformat() if need else None,"zone":CONFIG["timezone"]})
+                state["terminal_alerts"]=policy["alerts"]
+                state["terminal_silent"]=bool(policy["silent"])
+                if need:
+                    manual_summary={"date":localday.isoformat(),"values":policy["manual"]}
+            except (RemoteError, KeyError, TypeError):
+                print("::warning::Worker · настройки уведомлений терминала временно недоступны")
     # If a pending pause cannot be read, continue managing existing positions only.
     research_enabled=os.environ.get("WALT_FORWARD")=="1"
     if research_enabled:
         previous=set(state.get("research_v4",{}).get("pending",{}))
         closed=len(state.get("events",[]))
+        previous_research=state.get("research_v4",{})
+        champion=previous_research.get("champion")
+        versions=len(previous_research.get("models",[]))
+        invalidated=previous_research.get("invalidated",0)
         poll(state,now,not sync_failed and not state.get("paused"))
+        research=state.get("research_v4",{})
+        if invalidated<research.get("invalidated",0):
+            messages.append("INVALIDATED · отменены учебные окна при проверке условий.")
+        if champion!=research.get("champion"):
+            messages.append("Champion · "+(research.get("champion") or "NO TRADE"))
+        if len(research.get("models",[]))>versions:
+            messages.append("Модель · завершена очередная проверка исследовательской версии.")
         for key,p in state.get("research_v4",{}).get("pending",{}).items():
             if key not in previous and p.get("main") and int(key)>now.timestamp():
                 name=p["main"]
@@ -139,6 +182,21 @@ def main():
     if not state.get("paused"):
         state["last_analysis"] = now.isoformat()
         state["market"] = snap.market
+        if terminal_enabled:
+            info=state.get("terminal_v5",{})
+            alerts=state.setdefault("terminal_seen",{})
+            notices=[]
+            for stamp,title in info.get("calendar",[]):
+                dt=datetime.fromisoformat(stamp)
+                if now-timedelta(hours=2)<=dt<=now+timedelta(minutes=30) and stamp+title not in alerts.get("calendar",[]):
+                    alerts["calendar"]=(alerts.get("calendar",[])+[stamp+title])[-60:]
+                    notices.append(f"{title} · {dt.astimezone(now.tzinfo):%H:%M %Z}")
+            if notices:
+                messages.append("Календарь BLS · "+"; ".join(notices))
+            unavailable="Недостаточно данных" in snap.market
+            if unavailable and alerts.get("market")!=now.date().isoformat():
+                messages.append("Источник · один или несколько таймфреймов без свежих проверенных данных.")
+                alerts["market"]=now.date().isoformat()
         news = snap.news.splitlines()
         important = [n for n in news if any(tag in n for tag in ("Ставки (","Инфляция (","Инцидент безопасности (","Регулирование (","Листинг ("))]
         seen = state.get("seen_news",[])
@@ -163,17 +221,37 @@ def main():
                         message+="\n"+research_views.digest(state,date,cmd=="weekly")
                         if cmd=="daily":
                             message+="\n"+snap.news.splitlines()[0][:300]
+                    if cmd in ("scan","daily") and state.get("terminal_v5"):
+                        info=state["terminal_v5"]
+                        q=info.get("gold",{})
+                        message+=f"\nXAU/USD: {q.get('price','нет данных')} · {q.get('time','—')} · Gold API"
+                        events=[item for item in info.get("calendar",[]) if item[0]>=now.astimezone(ZoneInfo("UTC")).isoformat()]
+                        if cmd=="scan":
+                            message+="\n"+reply("best",state,snap)+"\n"+snap.news.splitlines()[0][:300]
+                        if events: message+="\nBLS: "+" · ".join(events[0])
+                        message+="\n"+reply("positions",state,snap)
+                        if cmd=="daily":
+                            journal=manual_summary
+                            detail="нет данных"
+                            if journal.get("date")==key:
+                                detail="; ".join(f"{v['net']:+.3f} {ccy} (известно {v['known']} из {v['count']})" for ccy,v in journal["values"].items()) or "записей за день нет"
+                            message+="\nЛичный журнал · "+detail
+                        if info.get("papers"): message+="\narXiv · аннотация: "+info["papers"][0]["title"]
                     messages.append(message)
                 state[label] = key
     queue=state.setdefault("outbox",[])
-    queue.extend(messages)
+    from .terminal import category
+    queue.extend(m for m in messages if state.get("terminal_alerts",{}).get(category(m),True))
     if research_enabled or control_changed or updates or messages or store.migrated or not state.get("paused") or state.get("position"):
         store.save()
     keys = list(MENU)
+    keyboard=[keys[i:i+2] for i in range(0,len(keys),2)]
+    if worker and os.environ.get("MINI_APP_ENABLED")=="1":
+        keyboard.insert(0,[TERMINAL_BUTTON])
     for _ in range(min(20,len(queue))):
         message=queue[0]
-        api(token,"sendMessage",dict(chat_id=chat,text="PAPER TRADING — учебная симуляция\n"+message[:3900],
-            **({} if hook else {"reply_markup":{"keyboard":[keys[i:i+2] for i in range(0,len(keys),2)],"resize_keyboard":True}})))
+        api(token,"sendMessage",dict(chat_id=chat,disable_notification=state.get("terminal_silent",False),text="PAPER TRADING — учебная симуляция\n"+message[:3900],
+            **command_markup(message,hook,worker,keyboard)))
         queue.pop(0)
         store.save()
     if worker:

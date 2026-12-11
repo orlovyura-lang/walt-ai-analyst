@@ -4,6 +4,7 @@ import io
 import os
 import re
 from .http_diagnostics import RemoteError, request_json
+from .terminal import projection
 from .config import CONFIG
 from .research_views import COMMANDS
 from .live import net
@@ -69,4 +70,4 @@ def panel(state,snap,now,reply):
         cards.append(primary.split(" · OI")[0].removesuffix(" · Binance USDⓈ-M")+" · "+source+"\n"+explanation)
         views[symbol]="Закрытие UTC · OKX, кроме строк с пометкой Binance\n"+"\n".join(lines)+"\n"+explanation+"\n"+snap.mood
     views["market"]="Закрытие свечей UTC\n"+"\n\n".join(cards)+"\n"+snap.mood
-    return dict(views=views,updated=now.isoformat(),symbols=CONFIG["symbols"],png=chart(state.get("events",[])))
+    return dict(views=views,terminal=projection(state,now),updated=now.isoformat(),symbols=CONFIG["symbols"],png=chart(state.get("events",[])))
