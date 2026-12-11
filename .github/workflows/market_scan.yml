@@ -27,8 +27,13 @@ jobs:
             test "$?" -eq 2
             git worktree add --orphan -b paper-state state
           fi
+      - name: PNG support
+        if: vars.WORKER_URL != ''
+        run: /usr/bin/python3 -c 'from PIL import Image' || (sudo apt-get update -qq && sudo apt-get install -y python3-pil)
       - name: Analyse and deliver
         env:
+          WORKER_URL: ${{ vars.WORKER_URL }}
+          WORKER_SYNC_SECRET: ${{ secrets.WORKER_SYNC_SECRET }}
           STATE_ENCRYPTION_KEY: ${{ secrets.STATE_ENCRYPTION_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

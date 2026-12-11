@@ -68,10 +68,10 @@ class Paper(unittest.TestCase):
         env={"STATE_ENCRYPTION_KEY":"x","TELEGRAM_CHAT_ID":"1","TELEGRAM_BOT_TOKEN":"test"}
         with patch.dict(os.environ,env),patch("src.main.Store") as store:
             store.return_value.data=state
-            with patch("src.main.api",side_effect=[[],RuntimeError()]),self.assertRaises(RuntimeError):
+            with patch("src.main.api",side_effect=[{"url":""},[],RuntimeError()]),self.assertRaises(RuntimeError):
                 main()
             self.assertEqual(len(state["outbox"]),1)
-            with patch("src.main.api",side_effect=[[],{}]):
+            with patch("src.main.api",side_effect=[{"url":""},[],{}]):
                 main()
             self.assertEqual(state["outbox"],[])
 
@@ -108,6 +108,8 @@ class Paper(unittest.TestCase):
         env={"STATE_ENCRYPTION_KEY":"x","TELEGRAM_CHAT_ID":"1","TELEGRAM_BOT_TOKEN":"test"}
         sent=[]
         def telegram(token,method,payload):
+            if method=="getWebhookInfo":
+                return {"url":""}
             if method=="getUpdates":
                 return []
             sent.append(payload["text"])

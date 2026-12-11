@@ -82,6 +82,8 @@ class Core(unittest.TestCase):
                 "text":"/status","date":int(time.time())}}
         sent=[]
         def telegram(token,method,payload):
+            if method=="getWebhookInfo":
+                return {"url":""}
             if method=="getUpdates":
                 return [update] if payload["offset"]<=4 else []
             sent.append(payload)

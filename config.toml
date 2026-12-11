@@ -1,4 +1,4 @@
-timezone = "UTC"
+timezone = "Europe/Moscow"
 symbols = ["BTC", "ETH", "TON", "SOL"]
 [simulation]
 balance = 30.0

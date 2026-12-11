@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS panel (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS inbox (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, update_id INTEGER NOT NULL UNIQUE,
+    created INTEGER NOT NULL, command TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS inbox_created ON inbox(created);
+CREATE INDEX IF NOT EXISTS inbox_control ON inbox(seq DESC) WHERE command IN ('pause','resume');

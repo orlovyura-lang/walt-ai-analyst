@@ -45,10 +45,18 @@ def overview():
                     extra = " · деривативы: недостаточно данных"
             return f"{symbol} {frame} {trend} {i['close']:g} · RSI {i['rsi']:.0f} · {stamp}{extra}"
         except (RuntimeError, ValueError, KeyError, TypeError, IndexError):
+            if symbol=="TON":
+                try:
+                    end,i=binance_ton(frame)
+                    trend="↑" if i["close"]>i["ema50"]>i["ema200"] else "↓" if i["close"]<i["ema50"]<i["ema200"] else "↔"
+                    stamp=time.strftime("%d.%m %H:%M",time.gmtime(end))
+                    return f"TON {frame} {trend} {i['close']:g} · RSI {i['rsi']:.0f} · {stamp} · Binance USDⓈ-M"
+                except (RuntimeError, ValueError, KeyError, TypeError, IndexError):
+                    pass
             return f"{symbol} {frame} · Недостаточно данных"
     with ThreadPoolExecutor(5) as pool:
         lines = list(pool.map(summary,((s,f) for s in CONFIG["symbols"] for f in FRAMES)))
-    return "OKX · бессрочные фьючерсы USDT · закрытие UTC\n"+"\n".join(lines)
+    return "Фьючерсы USDT · закрытие UTC · OKX, кроме строк с пометкой Binance\n"+"\n".join(lines)
 
 
 def derivative_data(symbol):
@@ -90,3 +98,17 @@ def position_bars(symbol,cursor):
         if not all(map(math.isfinite,(o,h,l,c,v))) or not 0<l<=min(o,c)<=max(o,c)<=h or v<0:
             raise ValueError("Некорректная историческая свеча")
     return rows
+
+def binance_ton(frame):
+    interval={"1H":"1h","4H":"4h","1Dutc":"1d"}.get(frame,frame)
+    data=json.loads(fetch(f"https://fapi.binance.com/fapi/v1/klines?symbol=TONUSDT&interval={interval}&limit=220"))
+    now=time.time()
+    step=FRAMES[frame]
+    rows=[(int(r[0])/1000,tuple(map(float,r[1:6]))) for r in data if int(r[6])/1000<now]
+    end=rows[-1][0]+step
+    if not 0<=now-end<step+60 or any(b[0]-a[0]!=step for a,b in zip(rows,rows[1:])):
+        raise ValueError("Пропуск или задержка Binance")
+    for _,(o,h,l,c,v) in rows:
+        if not all(map(math.isfinite,(o,h,l,c,v))) or not 0<l<=min(o,c)<=max(o,c)<=h or v<0:
+            raise ValueError("Некорректная свеча Binance")
+    return end,indicators([r for _,r in rows])

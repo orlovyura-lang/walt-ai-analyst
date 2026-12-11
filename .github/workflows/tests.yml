@@ -9,4 +9,6 @@ jobs:
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: /usr/bin/python3 -c 'from PIL import Image' || (sudo apt-get update -qq && sudo apt-get install -y python3-pil)
       - run: /usr/bin/python3 -m unittest discover -s tests -v
+      - run: node --test worker/worker.test.mjs

@@ -2,6 +2,10 @@ from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree
 from .security import fetch
+from urllib.parse import urlencode,urlsplit
+from html import unescape
+import json
+import re
 
 FEEDS = {"ФРС":"https://www.federalreserve.gov/feeds/press_all.xml",
          "BLS":"https://www.bls.gov/feed/bls_latest.rss",
@@ -25,7 +29,40 @@ def classify(title,source):
     return topic,tone
 
 
-def headlines():
+EXPLANATIONS = {
+    "Инцидент безопасности":"Событие может снизить доверие к затронутому проекту.",
+    "Листинг":"Может измениться доступность торгов и ликвидность актива.",
+    "Регулирование":"Возможны изменения правил доступа к рынку.",
+    "Инфляция":"Данные могут повлиять на ожидания по ставкам.",
+    "Ставки":"Событие может изменить стоимость заимствований.",
+    "Макроэкономика":"Возможна реакция широкого рынка на экономические данные.",
+    "Крипторынок":"Направление ценовой реакции по заголовку неизвестно."
+}
+
+
+def translate(title, cache, today):
+    if title in cache.get("titles",{}):
+        return cache["titles"][title]
+    if cache.get("day")!=today:
+        cache.update(day=today,used=0)
+    if cache["used"]+len(title)>4500 or len(title.encode())>500:
+        return title
+    cache["used"]+=len(title)
+    try:
+        raw=json.loads(fetch("https://api.mymemory.translated.net/get?"+urlencode({"q":title,"langpair":"en|ru"})))
+        text=unescape(raw["responseData"]["translatedText"])
+        if str(raw.get("responseStatus"))=="200" and re.search("[А-Яа-я]",text):
+            titles=cache.setdefault("titles",{})
+            if len(titles)>=200:
+                del titles[next(iter(titles))]
+            titles[title]=" ".join(text.split())[:300]
+            return titles[title]
+    except (ValueError,TypeError,KeyError,RuntimeError):
+        pass
+    return title
+
+
+def headlines(cache=None):
     now=datetime.now(timezone.utc)
     found={}
     for source,url in FEEDS.items():
@@ -33,15 +70,31 @@ def headlines():
             root=ElementTree.fromstring(fetch(url))
         except (RuntimeError,ElementTree.ParseError):
             continue
-        for item in root.findall(".//item")+root.findall(".//{*}item"):
+        for item in root.findall(".//{*}item"):
             title=" ".join((item.findtext("{*}title") or "").split())[:220]
             raw=item.findtext("{*}pubDate") or item.findtext("{*}date") or ""
             try:
                 date=parsedate_to_datetime(raw) if "," in raw else datetime.fromisoformat(raw)
                 if title and timedelta(0)<=now-date<=timedelta(days=3):
                     topic,tone=classify(title,source)
-                    found.setdefault(title.casefold(),(date,source,title,topic,tone))
+                    link=(item.findtext("{*}link") or "").strip()
+                    if urlsplit(link).scheme!="https" or not urlsplit(link).hostname:
+                        link=""
+                    found.setdefault(title.casefold(),(date,source,title,topic,tone,link))
             except (TypeError,ValueError):
                 continue
-    return "\n".join(f"{date:%d.%m} · {source} · {topic} ({tone}) · {title}" for date,source,title,topic,tone
-                     in sorted(found.values(),reverse=True)[:10]) or "Свежие публикации недоступны"
+    lines=[]
+    links=set()
+    for date,source,title,topic,tone,link in sorted(found.values(),reverse=True):
+        if link and link in links:
+            continue
+        links.add(link)
+        assets=[ticker for ticker,pattern in (("BTC","bitcoin|btc"),("ETH","ethereum|eth"),("TON","toncoin|ton"),("SOL","solana|sol"))
+                if re.search(r"\b(?:"+pattern+r")\b",title,re.I)]
+        display=translate(title,cache,now.date().isoformat()) if cache is not None else title
+        mood="нейтральный" if tone=="неопределённый" else tone
+        lines.append(f"{date:%d.%m} · {source} · {topic} ({mood}, оценка по заголовку) · {display}. "
+                     +EXPLANATIONS[topic]+" Активы: "+(", ".join(assets) or "не указаны")+". "+link)
+        if len(lines)>=8:
+            break
+    return "\n".join(lines) or "Свежие публикации недоступны"
