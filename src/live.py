@@ -112,6 +112,7 @@ def cycle(state,now):
                     f"Вход {price:g}, SL {stop:g}, TP {target:g}, объём {qty:.7g}. "
                     f"Риск {qty*(i['atr']+cost):.4f} USDT. {now:%d.%m %H:%M %Z}")
             state["signal_text"]=signal
+            state["signal_timestamp"]=now.timestamp()
             messages.append(signal)
             break
         except DATA_ERRORS:

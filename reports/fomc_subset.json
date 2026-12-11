@@ -1,0 +1,513 @@
+{
+  "events": [
+    {
+      "published": 1611774000,
+      "local": "2021-01-27T14:00:00-05:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210127a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1616004000,
+      "local": "2021-03-17T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210317a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1619632800,
+      "local": "2021-04-28T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210428a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1623866400,
+      "local": "2021-06-16T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210616a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1627495200,
+      "local": "2021-07-28T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210728a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1632333600,
+      "local": "2021-09-22T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210922a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1635962400,
+      "local": "2021-11-03T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20211103a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1639594800,
+      "local": "2021-12-15T14:00:00-05:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20211215a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1643223600,
+      "local": "2022-01-26T14:00:00-05:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220126a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1647453600,
+      "local": "2022-03-16T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220316a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1651687200,
+      "local": "2022-05-04T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220504a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1655316000,
+      "local": "2022-06-15T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220615a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1658944800,
+      "local": "2022-07-27T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220727a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1663783200,
+      "local": "2022-09-21T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220921a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1667412000,
+      "local": "2022-11-02T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20221102a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1671044400,
+      "local": "2022-12-14T14:00:00-05:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20221214a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1675278000,
+      "local": "2023-02-01T14:00:00-05:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230201a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1679508000,
+      "local": "2023-03-22T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230322a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1683136800,
+      "local": "2023-05-03T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230503a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1686765600,
+      "local": "2023-06-14T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230614a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1690394400,
+      "local": "2023-07-26T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230726a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1695232800,
+      "local": "2023-09-20T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230920a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1698861600,
+      "local": "2023-11-01T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20231101a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1702494000,
+      "local": "2023-12-13T14:00:00-05:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20231213a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1706727600,
+      "local": "2024-01-31T14:00:00-05:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240131a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1710957600,
+      "local": "2024-03-20T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240320a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1714586400,
+      "local": "2024-05-01T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240501a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1718215200,
+      "local": "2024-06-12T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240612a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1722448800,
+      "local": "2024-07-31T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240731a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1726682400,
+      "local": "2024-09-18T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240918a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1731006000,
+      "local": "2024-11-07T14:00:00-05:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20241107a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1734548400,
+      "local": "2024-12-18T14:00:00-05:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20241218a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1738177200,
+      "local": "2025-01-29T14:00:00-05:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250129a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1742407200,
+      "local": "2025-03-19T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250319a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1746640800,
+      "local": "2025-05-07T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250507a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1750269600,
+      "local": "2025-06-18T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250618a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1753898400,
+      "local": "2025-07-30T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250730a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1758132000,
+      "local": "2025-09-17T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250917a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1761760800,
+      "local": "2025-10-29T14:00:00-04:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20251029a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    },
+    {
+      "published": 1765393200,
+      "local": "2025-12-10T14:00:00-05:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20251210a.htm",
+      "source": "Federal Reserve",
+      "category": "FOMC"
+    }
+  ],
+  "metrics": {
+    "2021": {
+      "pnl": -25.00570867504803,
+      "return_pct": -83.3523622501601,
+      "trades": 1548,
+      "wins": 545,
+      "win_rate": 0.3520671834625323,
+      "factor": 0.6096300687008103,
+      "sharpe": -9.67190806006205,
+      "sortino": -9.588834100140192,
+      "drawdown": 0.8346039999814696,
+      "recovery": -0.9922242472264899,
+      "expectancy": -0.016153558575612424,
+      "avg_win": 0.07165272081461656,
+      "avg_loss": -0.0638648469780799,
+      "fees": 13.76889461588181,
+      "funding": 0.8207952372573618,
+      "slippage_spread": 11.015115692705434,
+      "regimes": {
+        "range": [
+          908,
+          -12.390371681037092
+        ],
+        "up": [
+          479,
+          -11.523805947840694
+        ],
+        "down": [
+          119,
+          -2.0252452166887145
+        ],
+        "high_vol": [
+          28,
+          0.21858285093624996
+        ],
+        "low_vol": [
+          14,
+          0.7151313195822367
+        ]
+      },
+      "exits": {
+        "timeout": 1348,
+        "target": 37,
+        "stop": 163
+      }
+    },
+    "2022": {
+      "pnl": -25.007037672674755,
+      "return_pct": -83.35679224224918,
+      "trades": 1296,
+      "wins": 405,
+      "win_rate": 0.3125,
+      "factor": 0.470816743473105,
+      "sharpe": -10.670216257318385,
+      "sortino": -9.771988260049831,
+      "drawdown": 0.8335679224224919,
+      "recovery": -1.0,
+      "expectancy": -0.019295553759779902,
+      "avg_win": 0.05493549342774791,
+      "avg_loss": -0.05303693884501993,
+      "fees": 14.286977491208543,
+      "funding": 0.005188564873866662,
+      "slippage_spread": 11.429581992966824,
+      "regimes": {
+        "range": [
+          634,
+          -15.40186049041835
+        ],
+        "high_vol": [
+          62,
+          -0.0032714927828997467
+        ],
+        "down": [
+          319,
+          -4.559617968828431
+        ],
+        "low_vol": [
+          57,
+          -0.9345032645390409
+        ],
+        "up": [
+          224,
+          -4.107784456106044
+        ]
+      },
+      "exits": {
+        "timeout": 1154,
+        "stop": 113,
+        "target": 29
+      }
+    },
+    "2023": {
+      "pnl": -25.00126567285305,
+      "return_pct": -83.3375522428435,
+      "trades": 1235,
+      "wins": 303,
+      "win_rate": 0.24534412955465587,
+      "factor": 0.3162284760928726,
+      "sharpe": -10.422977510856075,
+      "sortino": -9.620853079078401,
+      "drawdown": 0.8333755224284352,
+      "recovery": -1.0,
+      "expectancy": -0.020243939816075345,
+      "avg_win": 0.03816008482545878,
+      "avg_loss": -0.03923151435082296,
+      "fees": 14.69773601760206,
+      "funding": 0.06361542930685407,
+      "slippage_spread": 11.758188814081677,
+      "regimes": {
+        "range": [
+          614,
+          -13.269248406098535
+        ],
+        "up": [
+          290,
+          -5.835130820933885
+        ],
+        "high_vol": [
+          95,
+          -1.6847957259381234
+        ],
+        "low_vol": [
+          99,
+          -1.7336273836612934
+        ],
+        "down": [
+          137,
+          -2.478463336221181
+        ]
+      },
+      "exits": {
+        "timeout": 1074,
+        "stop": 117,
+        "target": 44
+      }
+    },
+    "2024": {
+      "pnl": -25.004609276708802,
+      "return_pct": -83.34869758902934,
+      "trades": 1181,
+      "wins": 345,
+      "win_rate": 0.292125317527519,
+      "factor": 0.39488596007275095,
+      "sharpe": -10.510747281708104,
+      "sortino": -9.771314843069877,
+      "drawdown": 0.8334869758902934,
+      "recovery": -1.0,
+      "expectancy": -0.02117240412930466,
+      "avg_win": 0.04729720105423626,
+      "avg_loss": -0.0494284014837564,
+      "fees": 13.902514595176077,
+      "funding": 0.19662887126537895,
+      "slippage_spread": 11.122011676140866,
+      "regimes": {
+        "range": [
+          557,
+          -12.357699715896375
+        ],
+        "up": [
+          354,
+          -7.671044911648126
+        ],
+        "high_vol": [
+          65,
+          -0.6123457832984615
+        ],
+        "down": [
+          96,
+          -1.6075732795445155
+        ],
+        "low_vol": [
+          109,
+          -2.7559455863213587
+        ]
+      },
+      "exits": {
+        "timeout": 1021,
+        "stop": 124,
+        "target": 36
+      }
+    },
+    "2025": {
+      "pnl": -24.999808015246494,
+      "return_pct": -83.33269338415498,
+      "trades": 1065,
+      "wins": 295,
+      "win_rate": 0.27699530516431925,
+      "factor": 0.35655820649503117,
+      "sharpe": -11.760773513797778,
+      "sortino": -10.020199944799181,
+      "drawdown": 0.833866163230837,
+      "recovery": -0.9961201782077687,
+      "expectancy": -0.023473998136381683,
+      "avg_win": 0.04696083689159426,
+      "avg_loss": -0.05045877259515173,
+      "fees": 13.445166845673604,
+      "funding": 0.014473231932507305,
+      "slippage_spread": 10.756133476538878,
+      "regimes": {
+        "range": [
+          490,
+          -10.373994048035682
+        ],
+        "up": [
+          188,
+          -5.4790275541998215
+        ],
+        "low_vol": [
+          156,
+          -3.2376969106711457
+        ],
+        "high_vol": [
+          61,
+          -2.199172083809773
+        ],
+        "down": [
+          170,
+          -3.709917418530052
+        ]
+      },
+      "exits": {
+        "timeout": 929,
+        "stop": 109,
+        "target": 27
+      }
+    }
+  },
+  "historical_gate": false,
+  "limitation": "Только опубликованные заявления FOMC. Охват зависит от дат в доступной версии календаря."
+}

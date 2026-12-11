@@ -15,6 +15,8 @@ from .storage import Store
 from .telegram_bot import MENU,api
 from .live import cycle,net
 from .paper_trading import settlement
+from . import research_views
+from .signal_engine import poll
 
 
 class Snapshot:
@@ -27,6 +29,8 @@ class Snapshot:
 
 
 def reply(cmd,state,snapshot,date=None):
+    if cmd in research_views.COMMANDS:
+        return research_views.view(cmd,state)
     if cmd in ("pause","resume"):
         state["paused"] = cmd=="pause"
     if cmd in ("status","pause","resume","settings"):
@@ -55,7 +59,9 @@ def reply(cmd,state,snapshot,date=None):
         reason = ("Стратегия выключена: ни один кандидат не прошёл исторический отбор." if CONFIG["paper"]["strategy"]=="off"
                   else "Включена пауза." if state.get("paused") else "Уже открыта позиция." if state.get("position")
                   else "Для входа требуются свежие свечи, подтверждение тренда, ликвидность и свободный лимит риска.")
-        return reason+("\nПоследний сигнал: "+state["signal_text"] if state.get("signal_text") else "")
+        if state.get("research_v4"):
+            reason+="\n"+research_views.view("best",state)+"\n"+research_views.view("active",state)
+        return reason+("\nПоследний сигнал: "+state["signal_text"] if state.get("signal_text") and 0<=time.time()-state.get("signal_timestamp",0)<900 else "")
     if cmd in ("balance","daily","profit","weekly","monthly","stats"):
         zone = ZoneInfo(CONFIG["timezone"])
         bounds = period(cmd,date or datetime.now(zone).date(),zone)
@@ -108,7 +114,21 @@ def main():
                 commands.append(cmd)
     now = datetime.now(ZoneInfo(CONFIG["timezone"]))
     # If a pending pause cannot be read, continue managing existing positions only.
-    if not sync_failed or state.get("position"):
+    research_enabled=os.environ.get("WALT_FORWARD")=="1"
+    if research_enabled:
+        previous=set(state.get("research_v4",{}).get("pending",{}))
+        closed=len(state.get("events",[]))
+        poll(state,now,not sync_failed and not state.get("paused"))
+        for key,p in state.get("research_v4",{}).get("pending",{}).items():
+            if key not in previous and p.get("main") and int(key)>now.timestamp():
+                name=p["main"]
+                messages.append(f"WAIT · {name} · BTCUSDT 1h · Binance · {p['regime']} · "
+                                f"{'LONG' if p['sides'][name]>0 else 'SHORT'} · плановое окно "
+                                f"{time.strftime('%d.%m %H:%M UTC',time.gmtime(int(key)))}. Риск ≤1%.")
+        for event in state.get("events",[])[closed:]:
+            messages.append(f"CLOSED · {event['strategy']} · BTCUSDT · {event['reason']} · виртуальный PnL {net(event):+.4f} USDT.")
+    main_reserved=any(p.get("main") for p in state.get("research_v4",{}).get("pending",{}).values())
+    if (not sync_failed and not main_reserved) or state.get("position"):
         paused=state.get("paused",False)
         if sync_failed:
             state["paused"]=True
@@ -138,11 +158,16 @@ def main():
             key = date.isoformat()
             if state.get(label)!=key:
                 if label in state or (date==now.date()):
-                    messages.append(f"{label} · {key}\n"+reply(cmd,state,snap,date))
+                    message=f"{label} · {key}\n"+reply(cmd,state,snap,date)
+                    if research_enabled and cmd in ("daily","weekly"):
+                        message+="\n"+research_views.digest(state,date,cmd=="weekly")
+                        if cmd=="daily":
+                            message+="\n"+snap.news.splitlines()[0][:300]
+                    messages.append(message)
                 state[label] = key
     queue=state.setdefault("outbox",[])
     queue.extend(messages)
-    if control_changed or updates or messages or store.migrated or not state.get("paused") or state.get("position"):
+    if research_enabled or control_changed or updates or messages or store.migrated or not state.get("paused") or state.get("position"):
         store.save()
     keys = list(MENU)
     for _ in range(min(20,len(queue))):

@@ -132,3 +132,8 @@ test("aborts stalled response and retries only the read-only probe",async()=>{
   assert.equal(result.body.probes[0].reason,"tg_timeout");
   assert.equal(result.body.ready,true);
 });
+test("research pages are reachable and preserve existing actions",()=>{
+  const keys=keyboard("learning",["BTC"]).inline_keyboard.flat().map(b=>b.callback_data);
+  for(const name of ["strategies","best","ranking","regime","backtest","performance","errors","research","active","balance","daily","news"])
+    assert.ok(keys.includes(name));
+});

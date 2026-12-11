@@ -5,6 +5,7 @@ import os
 import re
 from .http_diagnostics import RemoteError, request_json
 from .config import CONFIG
+from .research_views import COMMANDS
 from .live import net
 
 
@@ -56,6 +57,7 @@ def chart(events):
 
 def panel(state,snap,now,reply):
     views={k:reply(k,state,snap) for k in ("signals","balance","daily","weekly","monthly","stats","positions","history","settings","news","sentiment")}
+    views.update({cmd:reply(cmd,state,snap) for cmd in COMMANDS})
     views["balance"]="Начальный баланс 30 USDT\n"+views["balance"]
     views["detail"]=snap.market
     cards=[]

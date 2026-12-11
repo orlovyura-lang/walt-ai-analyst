@@ -1,6 +1,7 @@
 """Authenticated encrypted state in a separate branch, persisted before delivery."""
 import base64
 import hashlib
+from datetime import datetime,timezone
 import json
 import os
 from pathlib import Path
@@ -32,6 +33,17 @@ class Store:
 
     def save(self):
         nonce = os.urandom(12)
+        paths=[self.path.name]
+        # Archive and checkpoint enter the same git commit. The live journal stays small.
+        for event in self.data.pop("_experiment_log",[]):
+            month=datetime.fromtimestamp(event["time"],timezone.utc).strftime("%Y-%m")
+            name=f"experiments-{month}.enc"
+            iv=os.urandom(12)
+            line=iv+self.cipher.encrypt(iv,json.dumps(event).encode(),name.encode())
+            with (self.path.parent/name).open("ab") as archive:
+                archive.write(base64.b64encode(line)+b"\n")
+            if name not in paths:
+                paths.append(name)
         self.path.write_bytes(b"WPA2"+nonce+self.cipher.encrypt(nonce,json.dumps(self.data).encode(),b"state-v2"))
-        for args in (["add",self.path.name],["commit","-qm","Checkpoint"],["push","origin","HEAD:paper-state"]):
+        for args in (["add",*paths],["commit","-qm","Checkpoint"],["push","origin","HEAD:paper-state"]):
             subprocess.run(["git",*args],cwd=self.path.parent,check=True)
