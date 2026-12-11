@@ -5,6 +5,7 @@ import time
 from zoneinfo import ZoneInfo
 from .config import CONFIG
 from .profit import period, report
+from .panel import panel,exchange
 from .market import overview
 from .news import headlines
 from .sentiment import sentiment
@@ -16,8 +17,11 @@ from .paper_trading import settlement
 
 
 class Snapshot:
+    def __init__(self,cache=None):
+        self.cache=cache
+
     market = cached_property(lambda self:overview())
-    news = cached_property(lambda self:headlines())
+    news = cached_property(lambda self:headlines(self.cache))
     mood = cached_property(lambda self:sentiment())
 
 
@@ -47,7 +51,10 @@ def reply(cmd,state,snapshot,date=None):
     if cmd=="history":
         return "\n".join(f"{e['id']} · {net(e):+.4f} USDT" for e in state.get("events",[])[-20:]) or "Закрытых виртуальных сделок нет."
     if cmd=="signals":
-        return state.get("signal_text","Сигналов пока нет. Стратегия: "+CONFIG["paper"]["strategy"])
+        reason = ("Стратегия выключена: ни один кандидат не прошёл исторический отбор." if CONFIG["paper"]["strategy"]=="off"
+                  else "Включена пауза." if state.get("paused") else "Уже открыта позиция." if state.get("position")
+                  else "Для входа требуются свежие свечи, подтверждение тренда, ликвидность и свободный лимит риска.")
+        return reason+("\nПоследний сигнал: "+state["signal_text"] if state.get("signal_text") else "")
     if cmd in ("balance","daily","profit","weekly","monthly","stats"):
         zone = ZoneInfo(CONFIG["timezone"])
         bounds = period(cmd,date or datetime.now(zone).date(),zone)
@@ -60,12 +67,26 @@ def main():
     chat = int(os.environ["TELEGRAM_CHAT_ID"])
     store = Store("state/checkpoint.bin",os.environ["STATE_ENCRYPTION_KEY"],token)
     state = store.data
-    snap = Snapshot()
+    snap = Snapshot(state.setdefault("translation_cache",{}))
     messages = []
+    hook=None
     try:
-        updates = api(token,"getUpdates",dict(offset=state.get("offset",0),limit=100,allowed_updates=["message"]))
+        hook = api(token,"getWebhookInfo",{})["url"]
+        updates = [] if hook else api(token,"getUpdates",dict(offset=state.get("offset",0),limit=100,allowed_updates=["message"]))
     except RuntimeError:
         updates = []
+    worker=os.environ.get("WORKER_URL","").rstrip("/")
+    sync_failed=bool((worker and hook is None) or (hook and hook!=worker+"/telegram"))
+    control_changed=False
+    if hook and worker and hook==worker+"/telegram":
+        try:
+            control=exchange("/control")
+            if control.get("revision",0)>state.get("worker_revision",0):
+                state["paused"]=control["command"]=="pause"
+                state["worker_revision"]=control["revision"]
+                control_changed=True
+        except Exception:
+            sync_failed=True
     commands=[]
     for update in updates:
         state["offset"] = update["update_id"]+1
@@ -78,7 +99,14 @@ def main():
             else:
                 commands.append(cmd)
     now = datetime.now(ZoneInfo(CONFIG["timezone"]))
-    messages.extend(cycle(state,now))
+    # If a pending pause cannot be read, continue managing existing positions only.
+    if not sync_failed or state.get("position"):
+        paused=state.get("paused",False)
+        if sync_failed:
+            state["paused"]=True
+        messages.extend(cycle(state,now))
+        if sync_failed:
+            state["paused"]=paused
     messages.extend(reply(cmd,state,snap) for cmd in commands)
     if not state.get("paused"):
         state["last_analysis"] = now.isoformat()
@@ -86,10 +114,14 @@ def main():
         news = snap.news.splitlines()
         important = [n for n in news if any(tag in n for tag in ("Ставки (","Инфляция (","Инцидент безопасности (","Регулирование (","Листинг ("))]
         seen = state.get("seen_news",[])
-        fresh = [n for n in important if n not in seen]
+        def news_key(line):
+            # A translation can become available on a later scan of the same article.
+            return line.rpartition(" ")[2] if " https://" in line else line
+        prior={news_key(item) for item in seen}
+        fresh = [n for n in important if news_key(n) not in prior]
         if fresh:
             messages.append("Важные новости\n"+"\n".join(fresh))
-            state["seen_news"]=(seen+fresh)[-200:]
+            state["seen_news"]=(seen+[news_key(n) for n in fresh])[-200:]
         morning = now.date() if now.hour>=9 else now.date()-timedelta(days=1)
         day = now.date() if (now.hour,now.minute)==(23,59) else now.date()-timedelta(days=1)
         sunday = day-timedelta(days=(day.weekday()+1)%7)
@@ -102,15 +134,19 @@ def main():
                 state[label] = key
     queue=state.setdefault("outbox",[])
     queue.extend(messages)
-    if updates or messages or store.migrated or not state.get("paused") or state.get("position"):
+    if control_changed or updates or messages or store.migrated or not state.get("paused") or state.get("position"):
         store.save()
     keys = list(MENU)
     for _ in range(min(20,len(queue))):
         message=queue[0]
         api(token,"sendMessage",dict(chat_id=chat,text="PAPER TRADING — учебная симуляция\n"+message[:3900],
-            reply_markup={"keyboard":[keys[i:i+2] for i in range(0,len(keys),2)],"resize_keyboard":True}))
+            **({} if hook else {"reply_markup":{"keyboard":[keys[i:i+2] for i in range(0,len(keys),2)],"resize_keyboard":True}})))
         queue.pop(0)
         store.save()
+    if worker:
+        exchange("/snapshot",panel(state,snap,now,reply))
+    if sync_failed:
+        raise RuntimeError("Не удалось прочитать команды Worker")
 
 
 if __name__=="__main__":

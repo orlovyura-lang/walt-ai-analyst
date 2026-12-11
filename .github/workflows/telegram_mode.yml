@@ -1,0 +1,31 @@
+name: Telegram mode
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Режим команд
+        type: choice
+        options: [polling, webhook]
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: walt-paper-owner
+  cancel-in-progress: false
+jobs:
+  switch:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - env:
+          MODE: ${{ inputs.mode }}
+          WORKER_URL: ${{ vars.WORKER_URL }}
+          WORKER_SYNC_SECRET: ${{ secrets.WORKER_SYNC_SECRET }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 -m src.webhook_setup "$MODE"
