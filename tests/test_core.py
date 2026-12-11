@@ -48,8 +48,8 @@ class Core(unittest.TestCase):
         event=dict(id="a",position="p",time=2,gross=1,fee=.1,funding=.1,slippage=.1)
         self.assertIn("+0.700",report([event,event],0,3))
 
-    def test_walt(self):
-        self.assertIn("отключён",reply("connect",{},Snapshot()))
+    def test_positions(self):
+        self.assertIn("позиций нет",reply("positions",{},Snapshot()))
 
     @patch("src.market.fetch",return_value=b'{"data":[]}')
     def test_empty(self,_):
@@ -67,12 +67,12 @@ class Core(unittest.TestCase):
         from src.storage import Store
         with TemporaryDirectory() as root, patch("src.storage.subprocess.run"):
             path=Path(root)/"state"
-            store=Store(path,"test")
+            store=Store(path,"A"*43+"=")
             store.data["offset"]=44
             store.save()
-            self.assertEqual(Store(path,"test").data,{"offset":44})
+            self.assertEqual(Store(path,"A"*43+"=").data,{"offset":44})
             with self.assertRaises(InvalidTag):
-                Store(path,"different")
+                Store(path,"B"*43+"=")
 
     def test_duplicate_delivery(self):
         import time
@@ -85,7 +85,7 @@ class Core(unittest.TestCase):
             if method=="getUpdates":
                 return [update] if payload["offset"]<=4 else []
             sent.append(payload)
-        with patch.dict("os.environ",{"TELEGRAM_BOT_TOKEN":"test","TELEGRAM_CHAT_ID":"9"}), patch("src.main.Store") as store, patch("src.main.api",side_effect=telegram):
+        with patch.dict("os.environ",{"STATE_ENCRYPTION_KEY":"A"*43+"=","TELEGRAM_BOT_TOKEN":"test","TELEGRAM_CHAT_ID":"9"}), patch("src.main.Store") as store, patch("src.main.api",side_effect=telegram):
             store.return_value.data=state
             main()
             main()

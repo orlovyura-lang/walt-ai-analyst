@@ -1,5 +1,5 @@
 timezone = "UTC"
-symbols = ["BTC", "ETH", "TON"]
+symbols = ["BTC", "ETH", "TON", "SOL"]
 [simulation]
 balance = 30.0
 risk = 0.01
@@ -15,3 +15,7 @@ volume = 15
 news = 15
 sentiment = 10
 derivatives = 5
+
+[paper]
+strategy = "off"
+max_spread = 0.001

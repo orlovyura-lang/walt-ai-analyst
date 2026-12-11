@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   scan:
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'workflow_dispatch' || github.event.repository.private == false)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -29,6 +29,7 @@ jobs:
           fi
       - name: Analyse and deliver
         env:
+          STATE_ENCRYPTION_KEY: ${{ secrets.STATE_ENCRYPTION_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: /usr/bin/python3 -m src.main
