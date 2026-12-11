@@ -5,10 +5,6 @@ import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 from .data import SYMBOLS
 from src.strategies import NAMES, VERSION
 from src.strategy_selector import historical_gate
@@ -41,6 +37,10 @@ def bootstrap(series):
 
 
 def main(cache, out):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     out.mkdir(exist_ok=True)
     data = {s: json.loads((cache / f"{s}-60.json").read_text()) for s in SYMBOLS}
     coverage = {s: d["coverage"] for s, d in data.items()}
