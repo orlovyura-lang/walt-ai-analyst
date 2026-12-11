@@ -38,3 +38,31 @@ class PanelTests(unittest.TestCase):
         with patch.dict(os.environ,{"TELEGRAM_BOT_TOKEN":"test"}),patch.object(sys,"argv",["mode","polling"]),patch("src.webhook_setup.api",side_effect=[True,{"url":""}]) as tg:
             main()
             self.assertEqual(tg.call_args_list[0].args[2],{"drop_pending_updates":False})
+
+    def test_worker_failure_is_optional(self):
+        import os
+        from src.main import main
+        from src.http_diagnostics import RemoteError
+        env={"TELEGRAM_CHAT_ID":"1","TELEGRAM_BOT_TOKEN":"test","STATE_ENCRYPTION_KEY":"test","WORKER_URL":"https://walt.test.workers.dev"}
+        with patch.dict(os.environ,env),patch("src.main.Store") as store,patch("src.main.api",return_value={"url":env["WORKER_URL"]+"/telegram"}),patch("src.main.exchange",side_effect=RemoteError("HTTP 403")),patch("src.main.Snapshot") as snap,patch("src.main.panel"),patch("builtins.print") as log:
+            store.return_value.data={}
+            snap.return_value.market="market"
+            snap.return_value.news=""
+            main()
+            self.assertIn("last_analysis",store.return_value.data)
+            store.return_value.save.assert_called()
+            self.assertIn("warning",str(log.call_args_list))
+
+    def test_http_failure_does_not_log_external_text(self):
+        from io import BytesIO
+        from urllib.error import HTTPError
+        from src.http_diagnostics import request_json,RemoteError
+        error=HTTPError("https://example.test/SECRET",403,"SECRET",{},BytesIO(b'{"reason":"SECRET"}'))
+        with patch("src.http_diagnostics.build_opener") as factory:
+            factory.return_value.open.side_effect=error
+            with self.assertRaises(RemoteError) as result:
+                request_json("Worker","/snapshot","https://example.test/SECRET")
+            self.assertIn("HTTP 403",str(result.exception))
+            self.assertNotIn("SECRET",str(result.exception))
+            req=factory.return_value.open.call_args.args[0]
+            self.assertEqual(req.get_header("User-agent"),"WaltAIAnalyst/1.0")
