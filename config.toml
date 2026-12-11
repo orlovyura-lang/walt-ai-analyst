@@ -1,0 +1,21 @@
+timezone = "UTC"
+symbols = ["BTC", "ETH", "TON", "SOL"]
+[simulation]
+balance = 30.0
+risk = 0.01
+aggregate_risk = 0.01
+daily_loss = 0.02
+reward = 2.0
+fee = 0.0005
+slippage = 0.0003
+[weights]
+technical = 35
+trend = 20
+volume = 15
+news = 15
+sentiment = 10
+derivatives = 5
+
+[paper]
+strategy = "off"
+max_spread = 0.001

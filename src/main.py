@@ -1,0 +1,120 @@
+from datetime import datetime,timedelta
+from functools import cached_property
+import os
+import time
+from zoneinfo import ZoneInfo
+from .config import CONFIG
+from .profit import period, report
+from .market import overview
+from .news import headlines
+from .sentiment import sentiment
+from .security import owner
+from .storage import Store
+from .telegram_bot import MENU,api
+from .live import cycle,net
+from .paper_trading import settlement
+
+
+class Snapshot:
+    market = cached_property(lambda self:overview())
+    news = cached_property(lambda self:headlines())
+    mood = cached_property(lambda self:sentiment())
+
+
+def reply(cmd,state,snapshot,date=None):
+    if cmd in ("pause","resume"):
+        state["paused"] = cmd=="pause"
+    if cmd in ("status","pause","resume","settings"):
+        return f"Сканирование: {'пауза' if state.get('paused') else 'включено'}. Часовой пояс {CONFIG['timezone']}. Стратегия {CONFIG['paper']['strategy']}."
+    if cmd in ("scan","market"):
+        return snapshot.market
+    if cmd=="news":
+        return snapshot.news
+    if cmd=="sentiment":
+        rows = [r for r in snapshot.market.splitlines() if " 1H " in r and "Недостаточно" not in r]
+        up=sum(" ↑ " in r for r in rows)
+        down=sum(" ↓ " in r for r in rows)
+        return (snapshot.mood+f"\nТренд 1ч по доступным инструментам: вверх {up}, вниз {down}, "
+                f"боковой {len(rows)-up-down}. Индекс отражает настроение рынка.")
+    if cmd=="positions":
+        p=state.get("position")
+        if not p:
+            return "Открытых виртуальных позиций нет."
+        pnl=settlement(p["side"],p["entry"],p["mark"],p["qty"],p["funding"],CONFIG["simulation"])[0]
+        stamp=datetime.fromtimestamp(p["cursor"],ZoneInfo(CONFIG["timezone"]))
+        return (f"{p['symbol']} {'LONG' if p['side']==1 else 'SHORT'} · {p['qty']:.7g} по {p['entry']:g} · "
+                f"SL {p['stop']:g} · TP {p['target']:g} · нереализованный PnL ≈ {pnl:+.4f} USDT ({stamp:%d.%m %H:%M %Z})")
+    if cmd=="history":
+        return "\n".join(f"{e['id']} · {net(e):+.4f} USDT" for e in state.get("events",[])[-20:]) or "Закрытых виртуальных сделок нет."
+    if cmd=="signals":
+        return state.get("signal_text","Сигналов пока нет. Стратегия: "+CONFIG["paper"]["strategy"])
+    if cmd in ("balance","daily","profit","weekly","monthly","stats"):
+        zone = ZoneInfo(CONFIG["timezone"])
+        bounds = period(cmd,date or datetime.now(zone).date(),zone)
+        return report(state.get("events",[]),*bounds)+("\n"+reply("positions",state,snapshot) if cmd in ("balance","stats") else "")
+    return "Выберите действие. Команды проверяются при запусках Actions, обычно каждые 15 минут. /status — состояние системы."
+
+
+def main():
+    token = os.environ["TELEGRAM_BOT_TOKEN"]
+    chat = int(os.environ["TELEGRAM_CHAT_ID"])
+    store = Store("state/checkpoint.bin",os.environ["STATE_ENCRYPTION_KEY"],token)
+    state = store.data
+    snap = Snapshot()
+    messages = []
+    try:
+        updates = api(token,"getUpdates",dict(offset=state.get("offset",0),limit=100,allowed_updates=["message"]))
+    except RuntimeError:
+        updates = []
+    commands=[]
+    for update in updates:
+        state["offset"] = update["update_id"]+1
+        msg = update.get("message",{})
+        if owner(msg,chat) and 0<=time.time()-msg.get("date",0)<86400:
+            value = msg.get("text","")
+            cmd=MENU.get(value,value.removeprefix("/"))
+            if cmd in ("pause","resume"):
+                messages.append(reply(cmd,state,snap))
+            else:
+                commands.append(cmd)
+    now = datetime.now(ZoneInfo(CONFIG["timezone"]))
+    messages.extend(cycle(state,now))
+    messages.extend(reply(cmd,state,snap) for cmd in commands)
+    if not state.get("paused"):
+        state["last_analysis"] = now.isoformat()
+        state["market"] = snap.market
+        news = snap.news.splitlines()
+        important = [n for n in news if any(tag in n for tag in ("Ставки (","Инфляция (","Инцидент безопасности (","Регулирование (","Листинг ("))]
+        seen = state.get("seen_news",[])
+        fresh = [n for n in important if n not in seen]
+        if fresh:
+            messages.append("Важные новости\n"+"\n".join(fresh))
+            state["seen_news"]=(seen+fresh)[-200:]
+        morning = now.date() if now.hour>=9 else now.date()-timedelta(days=1)
+        day = now.date() if (now.hour,now.minute)==(23,59) else now.date()-timedelta(days=1)
+        sunday = day-timedelta(days=(day.weekday()+1)%7)
+        month = day if (day+timedelta(days=1)).month!=day.month else day.replace(day=1)-timedelta(days=1)
+        for label,date,cmd in (("Обзор",morning,"scan"),("День",day,"daily"),("Неделя",sunday,"weekly"),("Месяц",month,"monthly")):
+            key = date.isoformat()
+            if state.get(label)!=key:
+                if label in state or (date==now.date()):
+                    messages.append(f"{label} · {key}\n"+reply(cmd,state,snap,date))
+                state[label] = key
+    queue=state.setdefault("outbox",[])
+    queue.extend(messages)
+    if updates or messages or store.migrated or not state.get("paused") or state.get("position"):
+        store.save()
+    keys = list(MENU)
+    for _ in range(min(20,len(queue))):
+        message=queue[0]
+        api(token,"sendMessage",dict(chat_id=chat,text="PAPER TRADING — учебная симуляция\n"+message[:3900],
+            reply_markup={"keyboard":[keys[i:i+2] for i in range(0,len(keys),2)],"resize_keyboard":True}))
+        queue.pop(0)
+        store.save()
+
+
+if __name__=="__main__":
+    try:
+        main()
+    except Exception as exc:
+        raise SystemExit("Ошибка запуска: "+type(exc).__name__) from None
