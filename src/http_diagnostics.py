@@ -29,8 +29,41 @@ REASONS = {
     "webhook_denied": "проверка WEBHOOK_SECRET не прошла",
     "owner_mismatch": "настройки владельца в GitHub и Worker различаются",
     "bot_mismatch": "в GitHub и Worker настроены разные боты",
+    "token_missing": "в production Worker отсутствует TELEGRAM_BOT_TOKEN",
+    "token_format": "неверный формат TELEGRAM_BOT_TOKEN в Worker",
+    "tg_credentials": "Telegram отклонил учётные данные бота",
+    "tg_rate_limit": "лимит Telegram; повторите диагностику позже",
+    "tg_unavailable": "сбой сервера или шлюза на пути к Telegram",
+    "tg_cf_block": "получена страница блокировки Cloudflare",
+    "tg_network": "сетевой отказ без подтверждённого ответа Bot API",
+    "tg_timeout": "истекло время ожидания Bot API",
+    "tg_redirect": "Bot API вернул перенаправление",
+    "tg_api": "отказ Telegram API",
+    "tg_non_json": "получен ответ вне формата JSON",
+    "tg_protocol": "ответ JSON не соответствует getMe",
     "bot_auth": "Worker не подтвердил токен через Telegram getMe",
 }
+
+
+def print_probes(result):
+    probes = result.get("probes")
+    if not isinstance(probes,list):
+        return
+    for item in probes[:4]:
+        if not isinstance(item,dict):
+            continue
+        verb,attempt,reason = item.get("verb"),item.get("attempt"),item.get("reason")
+        if verb not in ("GET","POST") or type(attempt) is not int or attempt not in (1,2):
+            continue
+        hint = "бот подтверждён" if reason=="verified" else REASONS.get(reason) if isinstance(reason,str) else None
+        if not hint:
+            continue
+        parts=[f"Worker → Telegram · getMe {verb} · попытка {attempt}",hint]
+        for field,label in (("status","HTTP"),("code","error_code")):
+            value=item.get(field)
+            if type(value) is int and 100<=value<=599:
+                parts.append(f"{label} {value}")
+        print(" · ".join(parts))
 
 
 def request_json(service, stage, url, payload=None, headers=None):
@@ -40,7 +73,7 @@ def request_json(service, stage, url, payload=None, headers=None):
     label = f"{service} · {stage}"
     try:
         try:
-            response = build_opener(NoRedirect()).open(req, timeout=10)
+            response = build_opener(NoRedirect()).open(req, timeout=30 if stage=="/ready" else 10)
         except HTTPError as exc:
             response = exc
         with response:
@@ -55,6 +88,8 @@ def request_json(service, stage, url, payload=None, headers=None):
         result = json.loads(raw) if len(raw)<=65536 else None
     except (ValueError, RecursionError):
         result = None
+    if stage=="/ready" and isinstance(result,dict):
+        print_probes(result)
     if not 200<=status<300 or not isinstance(result,dict) or result.get("ok") is False:
         code = result.get("reason") if isinstance(result,dict) else None
         hint = REASONS.get(code) if isinstance(code,str) else None
