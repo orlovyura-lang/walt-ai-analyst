@@ -42,9 +42,13 @@ export function normalize(raw, now = Date.now()) {
     !t.venue
   )
     throw Error("Проверьте инструмент, площадку и тип контракта");
-  const times = [t.entryAt, t.exitAt].map((x) =>
-    /T.*(?:Z|[+-]\d\d:\d\d)$/.test(x) ? Date.parse(x) : NaN,
-  );
+  const times = [t.entryAt, t.exitAt].map((stamp) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(stamp);
+    if (!match) return NaN;
+    const [,year,month,day] = match.map(Number);
+    const validDay = new Date(Date.UTC(year,month-1,day)).toISOString().slice(0,10);
+    return validDay === stamp.slice(0,10) ? Date.parse(stamp) : NaN;
+  });
   if (!times.every(Number.isFinite) || times[0] > times[1] || times[1] > now)
     throw Error("Проверьте даты завершённой сделки");
   [t.entryAt, t.exitAt] = times.map((x) => new Date(x).toISOString());

@@ -57,6 +57,7 @@ test("Linear, inverse, unknown costs, signed funding and settlement currency seg
     { openFee: -2 },
     { exitAt: "2100-01-01T00:00:00Z" },
     { entryAt: "2024-01-01" },
+    { entryAt: "2024-02-31T12:00:00Z" },
     { entryAt: "2025-04-04T00:00:00Z" },
   ])
     assert.throws(() => normalize({ ...t, ...patch }));

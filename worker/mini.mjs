@@ -333,7 +333,7 @@ export async function miniApi(req, env, notify) {
         .bind(hash, nonce, now + 1800000)
         .run();
       if (!claimed.meta.changes) reject(409, "Запрос уже обработан");
-      const b = await body(req, 32000);
+      const b = await body(req, path === "restore" ? 128000 : 32000);
       if (path === "erase") {
         if (b.confirm !== "УДАЛИТЬ") reject(400, "Требуется подтверждение");
         await db.batch([
