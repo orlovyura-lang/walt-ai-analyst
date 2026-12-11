@@ -1,0 +1,336 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b1422;
+  --card: #152130;
+  --line: #344153;
+  --fg: #edf3fb;
+  --mute: #a8b8cb;
+  --blue: #8eb9ff;
+  --green: #73dab5;
+  --red: #ffa19b;
+  --agent: #c0a3ff;
+  --gold: #e5bc70;
+  font:
+    16px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+html.light {
+  color-scheme: light;
+  --bg: #eef3f8;
+  --card: #fff;
+  --line: #bbc9d8;
+  --fg: #122338;
+  --mute: #415773;
+  --blue: #154eaa;
+  --green: #006d4c;
+  --red: #ac3029;
+  --agent: #673bad;
+  --gold: #825600;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+header,
+main {
+  max-width: 1080px;
+  margin: auto;
+  padding: 18px clamp(16px, 4vw, 48px);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-weight: 900;
+  background: #326ac7;
+  color: white;
+  border-radius: 10px;
+  padding: 4px 10px;
+}
+.pill {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  color: var(--mute);
+}
+header small {
+  font-weight: 450;
+  color: var(--mute);
+}
+main {
+  padding-bottom: 110px;
+}
+.top,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+h1 {
+  font-size: clamp(1.7rem, 4vw, 2.7rem);
+  margin: 0.35em 0;
+  letter-spacing: -0.04em;
+}
+h2 {
+  font-size: 1.12rem;
+  margin: 0 0 10px;
+}
+p {
+  margin: 0.5em 0;
+}
+#status,
+small,
+label {
+  color: var(--mute);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 13px;
+  min-height: 44px;
+}
+button {
+  cursor: pointer;
+}
+button:active {
+  transform: translateY(1px);
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--blue);
+}
+.primary,
+button.active {
+  background: #215abb;
+  color: #fff;
+}
+.hero {
+  background: linear-gradient(
+    120deg,
+    var(--card),
+    color-mix(in srgb, var(--blue) 14%, var(--card))
+  );
+  border-top: 3px solid var(--blue);
+}
+.hero b {
+  font-size: clamp(2rem, 7vw, 3.8rem);
+  letter-spacing: -0.06em;
+}
+.card {
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 18px;
+  margin: 12px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.grid,
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 202px), 1fr));
+  gap: 10px;
+}
+.grid .card {
+  margin: 0;
+}
+.value {
+  font-size: 1.45rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.positive {
+  color: var(--green);
+}
+.negative,
+.error {
+  color: var(--red);
+}
+.agent {
+  color: var(--agent);
+}
+.gold {
+  color: var(--gold);
+}
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.plot {
+  min-height: 190px;
+  position: relative;
+}
+.plot.tall {
+  min-height: 400px;
+}
+.chartinfo {
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+  min-height: 24px;
+}
+nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding: 6px 6px max(6px, env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  z-index: 3;
+}
+nav button {
+  border: 0;
+  font-size: 0.9rem;
+  min-width: min(16vw, 115px);
+}
+dialog {
+  width: min(760px, 94vw);
+  max-height: 88vh;
+  overflow: auto;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+dialog::backdrop {
+  background: #020811aa;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.9rem;
+}
+input,
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+}
+a {
+  color: var(--blue);
+}
+summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+pre {
+  white-space: pre-wrap;
+}
+#content {
+  animation: appear 0.18s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+}
+@media (max-width: 480px) {
+  nav button {
+    font-size: 0.77rem;
+    padding: 6px 9px;
+  }
+  .fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .card {
+    padding: 13px;
+  }
+}
+.meter {
+  height: 8px;
+  align-self: center;
+  flex: 1;
+  min-width: 40px;
+}
+.meter::-webkit-meter-bar {
+  background: var(--line);
+  border: 0;
+}
+.meter::-webkit-meter-optimum-value {
+  background: var(--blue);
+}
+.meter.loss::-webkit-meter-optimum-value {
+  background: var(--red);
+}
+.attribution {
+  font-size: 0.77rem;
+  color: var(--mute);
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+header,
+main {
+  width: 100%;
+  margin: 0 auto;
+}
+header,
+nav {
+  flex: none;
+}
+main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 24px;
+}
+nav {
+  position: relative;
+  inset: auto;
+  z-index: 10;
+}
+nav button {
+  flex: 0 1 115px;
+  min-width: 0;
+}
+.plot {
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+}

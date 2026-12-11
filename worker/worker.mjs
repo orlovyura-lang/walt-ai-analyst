@@ -30,7 +30,7 @@ function botToken(env) {
   return token;
 }
 
-async function telegram(env, method, data, verb="POST") {
+export async function telegram(env, method, data, verb="POST") {
   const token=botToken(env);
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),method==="getMe"?4000:10000);
@@ -204,6 +204,7 @@ async function handler(request,env) {
       text="NO SIGNAL · срок актуальности сигналов этого снимка истёк.";
     const payload={chat_id:env.TELEGRAM_CHAT_ID,text:("PAPER TRADING · обновлено "+data.updated+stale+"\n"+text).slice(0,4000),
       link_preview_options:{is_disabled:true},reply_markup:keyboard(cmd,data.symbols)};
+    if(env.MINI_APP_ORIGIN)payload.reply_markup.inline_keyboard.unshift([{text:"Открыть аналитический терминал",web_app:{url:env.MINI_APP_ORIGIN+"/app/"}}]);
     if (callback?.message) await telegram(env,"editMessageText",{...payload,message_id:msg.message_id});
     else await telegram(env,"sendMessage",payload);
     return ok();

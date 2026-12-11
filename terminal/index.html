@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark light" />
+    <title>Walt · Аналитический терминал</title>
+    <link rel="stylesheet" href="/app/style.css" />
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script defer src="/app/charts.js"></script>
+    <script type="module" src="/app/app.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <span class="brand">W</span><strong>Walt <small>Analyst</small></strong
+      ><span class="pill">Paper Trading</span>
+    </header>
+    <main>
+      <div class="top">
+        <h1 id="title">Главная</h1>
+        <button id="refresh" aria-label="Обновить данные">↻</button>
+      </div>
+      <p id="status" role="status">Загрузка терминала…</p>
+      <section id="content"></section>
+    </main>
+    <nav aria-label="Основная навигация"></nav>
+    <dialog id="dialog">
+      <div id="modal"></div>
+      <button id="close" type="button">Закрыть</button>
+    </dialog>
+  </body>
+</html>

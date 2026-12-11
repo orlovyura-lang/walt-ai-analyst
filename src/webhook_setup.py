@@ -42,7 +42,11 @@ def main():
     if exchange("/ready",{"secret":secret,"owner":owner,"bot":bot}).get("ready") is not True:
         raise RemoteError("Worker · /ready · готовность панели не подтверждена")
     if mode=="diagnostics":
-        print("Диагностика завершена. Регистрация webhook сохранена.")
+        actual=api(token,"getWebhookInfo",{}).get("url")
+        expected=os.environ["WORKER_URL"].strip().rstrip("/")+"/telegram"
+        if actual and actual!=expected:
+            raise RemoteError("Telegram · getWebhookInfo · зарегистрирован другой адрес")
+        print("Диагностика завершена. "+("Зарегистрирован адрес рабочего Worker." if actual else "Активен polling."))
         return
     url=os.environ["WORKER_URL"].strip().rstrip("/")+"/telegram"
     api(token,"setWebhook",dict(url=url,secret_token=secret,max_connections=1,allowed_updates=["message","callback_query"],drop_pending_updates=False))
