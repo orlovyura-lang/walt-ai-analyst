@@ -17,13 +17,14 @@ def records(path):
         return list(csv.DictReader(TextIOWrapper(data)))
 
 
-def simulate(bars, rates, name, start, end, features):
+def simulate(bars, rates, name, start, end, features, samples=None):
     cfg = CONFIG["simulation"]
     cash = peak = cfg["balance"]
     dd = fees = funding = 0
     day = position = None
     outcomes = []
     for j in range(start, end):
+        result = None
         t, (op, high, low, close, _) = bars[j]
         if day != t//86400000:
             day, opening = t//86400000, cash
@@ -43,6 +44,7 @@ def simulate(bars, rates, name, start, end, features):
             if hit_stop or hit_target or j == end-1:
                 price = (min(op,stop) if side==1 else max(op,stop)) if hit_stop else target if hit_target else close
                 pnl, fee, _ = settlement(side,entry,price,qty,carrying,cfg)
+                result = pnl
                 outcomes.append(pnl)
                 cash += pnl
                 fees += fee
@@ -53,6 +55,8 @@ def simulate(bars, rates, name, start, end, features):
             equity += settlement(side,entry,close,qty,carrying,cfg)[0]
         peak = max(peak,equity)
         dd = max(dd,1-equity/peak)
+        if samples is not None:
+            samples.append((t,equity,1-equity/peak,result))
     wins = [x for x in outcomes if x>0]
     losses = [x for x in outcomes if x<0]
     return dict(pnl=cash-cfg["balance"], trades=len(outcomes), win_rate=len(wins)/len(outcomes) if outcomes else None,
@@ -61,7 +65,7 @@ def simulate(bars, rates, name, start, end, features):
                 fees=fees,funding=funding)
 
 
-def run(candles, funding):
+def run(candles, funding, chart_path=None):
     bars = [(int(r["open_time"]),tuple(float(r[k]) for k in ("open","high","low","close","volume"))) for r in records(candles)]
     if any(b[0]-a[0]!=900000 for a,b in zip(bars,bars[1:])):
         raise ValueError("Пропуск свечей")
@@ -73,6 +77,11 @@ def run(candles, funding):
         features[j] = dict(decisions(i,previous),atr=i["atr"])
         previous = i["ema20"]-i["ema50"]
     split = int(len(bars)*0.7)
+    if chart_path:
+        from .charts import render
+        samples = []
+        simulate(bars,rates,"combined",split,len(bars),features,samples)
+        render(samples,chart_path)
     return {period:{name:simulate(bars,rates,name,start,end,features) for name in features[200] if name!="atr"}
             for period,start,end in (("train",202,split),("holdout",split,len(bars)))}
 

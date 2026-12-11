@@ -59,3 +59,34 @@ class Core(unittest.TestCase):
     @patch("src.news.fetch",side_effect=RuntimeError)
     def test_news_offline(self,_):
         self.assertIn("недоступны",headlines())
+
+    def test_authenticated_checkpoint(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from cryptography.exceptions import InvalidTag
+        from src.storage import Store
+        with TemporaryDirectory() as root, patch("src.storage.subprocess.run"):
+            path=Path(root)/"state"
+            store=Store(path,"test")
+            store.data["offset"]=44
+            store.save()
+            self.assertEqual(Store(path,"test").data,{"offset":44})
+            with self.assertRaises(InvalidTag):
+                Store(path,"different")
+
+    def test_duplicate_delivery(self):
+        import time
+        from src.main import main
+        state={"paused":True}
+        update={"update_id":4,"message":{"chat":{"type":"private","id":9},"from":{"id":9},
+                "text":"/status","date":int(time.time())}}
+        sent=[]
+        def telegram(token,method,payload):
+            if method=="getUpdates":
+                return [update] if payload["offset"]<=4 else []
+            sent.append(payload)
+        with patch.dict("os.environ",{"TELEGRAM_BOT_TOKEN":"test","TELEGRAM_CHAT_ID":"9"}), patch("src.main.Store") as store, patch("src.main.api",side_effect=telegram):
+            store.return_value.data=state
+            main()
+            main()
+        self.assertEqual(len(sent),1)
